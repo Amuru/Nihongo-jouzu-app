@@ -3,6 +3,31 @@ const { chromium } = require('playwright-core');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
+function verifyHandwriting() {
+  const { strokeMatches } = window.TANGO_KANJI;
+  for (const [char, strokes] of Object.entries(window.TANGO_STROKES)) {
+    const paths = strokes.map((d) => {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      return path;
+    });
+    const samples = paths.map((path) =>
+      Array.from({ length: 33 }, (_, i) => path.getPointAtLength((path.getTotalLength() * i) / 32))
+    );
+    for (const [i, path] of paths.entries()) {
+      const matches = (points) => strokeMatches(points, path, paths);
+      const exact = samples[i];
+      const shifted = exact.map(({ x, y }, n) => ({
+        x: x + 10 + Math.sin(n / 3),
+        y: y + 7 + Math.cos(n / 2),
+      }));
+      if (!matches(exact) || !matches(shifted)) throw Error('Rejected stroke ' + char + (i + 1));
+      if (matches(exact.slice().reverse()) || samples.some((other, j) => i !== j && matches(other)))
+        throw Error('Accepted wrong stroke ' + char + (i + 1));
+    }
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
@@ -29,6 +54,7 @@ const assert = require('node:assert/strict');
     await page.goto('http://127.0.0.1:8765/#debug');
     await page.waitForSelector('#profileCard:not([hidden])', { state: 'attached' });
     page.setDefaultTimeout(4000);
+    await page.evaluate(verifyHandwriting);
     await page.evaluate(() => {
       window.__tango.state().passed['kanji:山:1'] = '2026-01-01';
     });
@@ -47,10 +73,19 @@ const assert = require('node:assert/strict');
             throw Error('Missing info ' + symbol);
           for (const part of glyph.querySelectorAll('use'))
             if (!byId(part.getAttribute('href').slice(1))) throw Error('Missing art ' + symbol);
-          const reading = document.querySelector('#introExample > .jp span').textContent;
+          const known = symbol === '山';
+          const target = known ? document.querySelector('#introExample strong').textContent : symbol;
+          const readings = known
+            ? [document.querySelector('#introExample > .jp span').textContent]
+            : byId('introReadings').textContent.split(/[・\s/]+/u);
           byId('charmQuiz').click();
           const answers = Array.from(byId('testChoices').children, (b) => b.textContent);
-          if (new Set(answers).size !== 3 || !answers.includes(reading))
+          if (
+            byId('testWord').textContent !== target ||
+            new Set(answers).size !== 3 ||
+            answers.some((kana) => !/^[ぁ-ゖァ-ヺー]+$/u.test(kana)) ||
+            answers.filter((s) => readings.includes(s)).length !== 1
+          )
             throw Error('Bad readings ' + symbol);
           byId('charmQuiz').click();
           byId('charmNext').click();
@@ -77,15 +112,15 @@ const assert = require('node:assert/strict');
     assert.equal(await card.getAttribute('data-symbol'), '本');
     await page.tap('#charmNext');
     assert.equal(await card.getAttribute('data-symbol'), '人');
-    const reading = await page.locator('#introExample > .jp span').textContent();
+    const readings = (await page.locator('#introReadings').textContent()).split(/[・\s/]+/u);
     const before = await page.evaluate(() => JSON.stringify(window.__tango.state()));
     await page.tap('#charmQuiz');
     const choices = page.locator('#testChoices button');
     const options = await choices.allTextContents();
     assert.equal(new Set(options).size, 3);
-    await choices.nth(options.findIndex((s) => s !== reading)).tap();
+    await choices.nth(options.findIndex((s) => !readings.includes(s))).tap();
     assert.equal(await page.locator('#testChoices [data-answer=wrong]').count(), 1);
-    await choices.nth(options.indexOf(reading)).tap();
+    await choices.nth(options.findIndex((s) => readings.includes(s))).tap();
     assert.ok(await page.isVisible('#charmSeal'));
     assert.equal(await page.locator('#testChoices :disabled').count(), 3);
     assert.equal(await page.evaluate(() => JSON.stringify(window.__tango.state())), before);
@@ -100,6 +135,7 @@ const assert = require('node:assert/strict');
     const board = page.locator('.kanji-pad');
     const visible = (selector) => board.locator(selector + ':visible').count();
     async function draw(q) {
+      assert.equal(q.char, '人');
       counts[q.mode]++;
       assert.equal(await page.isVisible('#act'), false);
       const before = await board.boundingBox();
@@ -128,6 +164,9 @@ const assert = require('node:assert/strict');
       }
       for (const [k, line] of lines.entries()) {
         if (gap && k !== q.missing) continue;
+        if (q.mode === 'trace' && counts.trace === 1 && k === 0) {
+          for (const point of line) point[0] += before.width * 0.12;
+        }
         await touch('touchStart', line[0]);
         for (const point of line.slice(1)) await touch('touchMove', point);
         await touch('touchEnd');
@@ -140,7 +179,9 @@ const assert = require('node:assert/strict');
         assert.deepEqual(await board.boundingBox(), before, 'feedback moved the writing board');
       }
     }
-    for (let i = 0; i < 15; i++) {
+    const total = await page.evaluate(() => window.__tango.L.total);
+    assert.equal(total, 6);
+    for (let i = 0; i < total; i++) {
       try {
         await page.waitForFunction((index) => {
           const { L } = window.__tango;
@@ -162,20 +203,16 @@ const assert = require('node:assert/strict');
       });
       if (q.type === 'characterWrite') await draw(q);
       else {
-        if (q.target) {
-          for (const tile of q.target)
-            await page
-              .locator('.bank .tile:not(.ghost)')
-              .getByText(tile, { exact: true })
-              .first()
-              .click();
-        } else await page.locator('.opt[data-v="' + q.answer + '"]').click();
+        assert.equal(q.type, 'characterChoice');
+        assert.equal(q.text, '人');
+        assert.equal(q.japanese, false);
+        await page.locator('.opt[data-v="' + q.answer + '"]').click();
         await page.locator('#act').click();
       }
-      if (i < 14) await page.locator('#foot.ok #act').click();
+      if (i < total - 1) await page.locator('#foot.ok #act').click();
     }
     await page.waitForSelector('#result');
-    assert.deepEqual(counts, { trace: 3, guided: 3, write: 4, missing: 1 });
+    assert.deepEqual(counts, { trace: 2, guided: 1, write: 1, missing: 1 });
     const result = await page.evaluate(() => {
       const { state, L } = window.__tango;
       return {
@@ -187,7 +224,7 @@ const assert = require('node:assert/strict');
       };
     });
     assert.equal(await page.getAttribute('#result [role=meter]', 'aria-valuenow'), '1');
-    assert.equal(result.right, 15);
+    assert.equal(result.right, total);
     assert.equal(result.hearts, 5);
     assert.ok(result.xp > 0 && result.days === 1 && result.passed['kanji:人:1']);
     assert.equal(result.passed['kanji:山:1'], '2026-01-01');

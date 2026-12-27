@@ -59,14 +59,8 @@ function renderCharacterTask(q, heading) {
   qEl.append(prompt);
   if (listening) {
     speak(q.sound);
-    const words = wordsOf(activeLesson.kanji.lesson.id).filter((w) => w.kanji && w.kana !== q.sound);
-    const distractors = [
-      ...new Set(
-        [...q.alternatives, ...shuffle(words).map((w) => w.kanji)].filter((x) => x !== q.answer)
-      ),
-    ].slice(0, 3);
-    q.opts ??= shuffle([q.answer, ...distractors]);
-    renderOptions(q.opts, true, true, false);
+    q.opts ??= shuffle([...new Set(q.alternatives)]);
+    renderOptions(q.opts, true, false, false);
     return;
   }
   if (building) {

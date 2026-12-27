@@ -52,11 +52,32 @@ function showStudy() {
   $('charmQuiz').textContent = t('kanjiQuiz');
 }
 
+const readingsOf = (entry) => entry.readings.split(/[・\s/]+/u).filter(Boolean);
+
+function readingQuestion(entry) {
+  if (KANJI.progress(progressState.passed, entry.char)) {
+    const word = example(entry);
+    return {
+      ...word,
+      prompt: 'kanjiReadWord',
+      alternatives: group.entries.map((item) => example(item).kana).filter((kana) => kana !== word.kana),
+    };
+  }
+  const readings = readingsOf(entry);
+  return {
+    text: entry.char,
+    kana: readings.includes(entry.basic.kana) ? entry.basic.kana : readings[0],
+    prompt: 'kanjiPickReading',
+    alternatives: group.entries
+      .map((item) => readingsOf(item)[0])
+      .filter((kana) => !readings.includes(kana)),
+  };
+}
+
 function practice() {
-  const word = example(current());
-  const alternatives = new Set(group.entries.map((entry) => example(entry).kana));
-  alternatives.delete(word.kana);
-  const choices = shuffle([word.kana, ...shuffle([...alternatives]).slice(0, 2)]);
+  const word = readingQuestion(current());
+  const alternatives = shuffle([...new Set(word.alternatives)]).slice(0, 2);
+  const choices = shuffle([word.kana, ...alternatives]);
   flipCharm(false);
   dialog.setAttribute('data-quiz', '');
   $('charmStudy').hidden = true;
@@ -64,7 +85,7 @@ function practice() {
   $('charmQuiz').textContent = t('back');
   card.disabled = true;
   $('testWord').textContent = word.text;
-  $('testPrompt').textContent = t('kanjiReadWord');
+  $('testPrompt').textContent = t(word.prompt);
   const list = $('testChoices');
   list.replaceChildren();
   for (const kana of choices) {

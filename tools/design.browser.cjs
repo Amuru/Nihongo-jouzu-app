@@ -187,7 +187,7 @@ async function check(browser, width, height, colorScheme) {
   await page.waitForSelector('.kanji-pad');
   const progress = page.getByRole('progressbar');
   assert.equal(await progress.getAttribute('aria-valuenow'), '0');
-  assert.equal(await progress.getAttribute('aria-valuemax'), '12');
+  assert.equal(await progress.getAttribute('aria-valuemax'), '9');
   assert.ok(await progress.getAttribute('aria-label'));
   assert.ok(await page.locator('#hearts').getAttribute('aria-label'));
   assert.deepEqual(errors, []);

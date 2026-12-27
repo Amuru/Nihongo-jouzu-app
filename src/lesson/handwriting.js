@@ -54,7 +54,7 @@ function mountKanjiPad(body, { char, mode, missing, copy, copies }, onComplete) 
             : counter + t('kanjiStroke', step + 1, reference.length);
   }
   bindDrawing(elements, ready, (points, event) => {
-    if (!KANJI.strokeMatches(points, reference[step])) {
+    if (!KANJI.strokeMatches(points, reference[step], reference)) {
       misses++;
       update();
       buzz([25, 30, 25]);

@@ -11,6 +11,7 @@ A mobile-friendly app for drilling Japanese vocabulary and grammar from **Genki 
 - **New-word introductions** before the first question.
 - **Spaced repetition**: 1 → 3 → 7 → 14 → 30 → 60 days.
 - **Grammar**: tap-through notes and exercises covering fill-in-the-blank questions, word order, verb and adjective conjugation, and 〜ましょう / 〜ませんか.
+- **Kanji practice** for 43 characters across six sessions per character. Start with the shape and meaning of one sign, then practice readings, words and sentences. Handwriting allows small shifts while checking stroke direction, shape and order.
 - **Dictionary** with search, lesson filters, and a “Show kanji” toggle.
 - **Profile**: streak, total XP, a selectable seven-day XP chart, an expandable 20-week calendar, achievements, and Russian, English, or Japanese interface language.
 - **Accounts**: registration and sign-in with a username and a permanent secret code, with sign-out available in the profile. Each account has separate progress stored in SQLite and synced across devices.

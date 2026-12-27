@@ -93,43 +93,22 @@ window.TANGO_KANJI = (() => {
     while (n < count && Object.hasOwn(passed, key(char, n + 1))) n++;
     return n;
   }
-  // The ten complete copies keep their order. Only interleave the shorter
-  // exercises so that a first attempt never starts with recall.
   function sessionPlan(stage, strokes) {
     if (stage === 1) {
-      const insert = strokes > 1 ? 'missing' : 'basic';
-      const early = Math.random() < 0.5 ? ['meaning', insert] : [insert, 'meaning'];
-      const late = Math.random() < 0.5 ? ['build', 'listen'] : ['listen', 'build'];
-      return [
-        'trace',
-        'trace',
-        'trace',
-        early[0],
-        'guided',
-        'guided',
-        early[1],
-        'guided',
-        'write',
-        late[0],
-        'write',
-        late[1],
-        'write',
-        'context',
-        'write',
-      ];
+      const plan = ['trace'];
+      if (strokes < 9) plan.push('trace');
+      plan.push('meaning', 'guided');
+      if (strokes > 1) plan.push('missing');
+      return [...plan, 'write'];
     }
     const plan = [
-      'trace guided basic write word build meaning write other listen write context',
-      'guided basic word build write other meaning listen word write other context',
-      'guided word build other write basic meaning listen build write word context',
-      'write other build word listen meaning write context build basic other write',
-      'write basic other context meaning build listen word write build other context',
+      'trace basic guided meaning missing word build write',
+      'guided basic word build missing meaning listen write context',
+      'write word build other missing basic meaning listen context',
+      'write other build word listen meaning missing context basic',
+      'write basic other context meaning build listen word write',
     ][stage - 2].split(' ');
-    if (strokes > 1 && stage < count) {
-      const index = Math.random() < 0.5 ? plan.indexOf('write') : plan.lastIndexOf('write');
-      plan[index] = 'missing';
-    }
-    return plan;
+    return plan.map((item) => (item === 'missing' && strokes === 1 ? 'write' : item));
   }
 
   function tasks(entry, stage, words, language) {
@@ -158,8 +137,7 @@ window.TANGO_KANJI = (() => {
       sound: kana,
       japanese: true,
     });
-    let buildIndex = 0;
-    const buildWords = stage === 1 ? [basic, other] : [other, next];
+    const practiceWord = stage <= 3 ? other : next;
     const strokes = window.TANGO_STROKES[char].length;
     const plan = sessionPlan(stage, strokes);
     const copies = plan.filter((item) => ['trace', 'guided', 'write'].includes(item)).length;
@@ -195,53 +173,92 @@ window.TANGO_KANJI = (() => {
           return read(next);
         case 'context':
           return read(contextWord, sentence);
-        case 'listen': {
-          const word = stage <= 3 ? other : next;
+        case 'listen':
           return {
-            ...read(word),
+            ...read(practiceWord),
             type: 'characterListen',
-            answer: word.text,
+            answer: practiceWord.text,
             alternatives: [basic.text, other.text, next.text],
           };
-        }
-        case 'build': {
-          const word = buildWords[buildIndex++ % buildWords.length];
+        case 'build':
           return {
             type: 'characterBuild',
-            text: word.text,
-            answer: word.kana,
-            sound: word.kana,
+            text: practiceWord.text,
+            answer: practiceWord.kana,
+            sound: practiceWord.kana,
             japanese: true,
           };
-        }
       }
     });
   }
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  function strokeMatches(points, path) {
-    if (points.length < 2) return false;
-    const lengths = [0];
-    points.slice(1).forEach((p, i) => lengths.push(lengths[i] + distance(p, points[i])));
-    const actual = lengths.at(-1),
-      expected = path.getTotalLength();
-    if (actual < expected * 0.48 || actual > expected * 1.8) return false;
-    let segment = 1,
-      totalError = 0;
-    for (let i = 0; i <= 16; i++) {
-      const d = (actual * i) / 16;
+  const intervals = 16;
+  // The pen reports points in time order. Compare at equal travel distances instead.
+  function sampleStroke(points, lengths) {
+    let segment = 1;
+    return Array.from({ length: intervals + 1 }, (_, i) => {
+      const d = (lengths.at(-1) * i) / intervals;
       while (segment < points.length - 1 && lengths[segment] < d) segment++;
       const a = points[segment - 1],
         b = points[segment],
         delta = lengths[segment] - lengths[segment - 1];
       const ratio = delta ? (d - lengths[segment - 1]) / delta : 0;
-      const offset = distance(
-        { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio },
-        path.getPointAtLength((expected * i) / 16)
+      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio };
+    });
+  }
+
+  function followsDirection(ink, guide) {
+    const dx = ink.at(-1).x - ink[0].x,
+      dy = ink.at(-1).y - ink[0].y;
+    const gx = guide.at(-1).x - guide[0].x,
+      gy = guide.at(-1).y - guide[0].y;
+    return dx * gx + dy * gy > 0.72 * Math.hypot(dx, dy) * Math.hypot(gx, gy);
+  }
+
+  // Preserve stroke order when nearby parallel lines have nearly identical shapes.
+  function tracesAnotherStroke(ink, target, paths) {
+    return paths.some((path) => {
+      if (path === target || distance(ink[0], path.getPointAtLength(0)) > 2.5) return false;
+      const length = path.getTotalLength();
+      return (
+        distance(ink.at(-1), path.getPointAtLength(length)) <= 2.5 &&
+        distance(ink[intervals / 2], path.getPointAtLength(length / 2)) <= 2.5
       );
-      if (offset > (i === 0 || i === 16 ? 12 : 17)) return false;
-      totalError += offset;
+    });
+  }
+
+  function strokeMatches(points, path, paths = []) {
+    if (points.length < 2) return false;
+    const lengths = [0];
+    for (let i = 1; i < points.length; i++)
+      lengths.push(lengths[i - 1] + distance(points[i - 1], points[i]));
+    const actual = lengths.at(-1),
+      expected = path.getTotalLength();
+    if (!actual || !expected || actual < expected * 0.48 || actual > expected * 1.9) return false;
+    const ink = sampleStroke(points, lengths);
+    const guide = ink.map((_, i) => path.getPointAtLength((expected * i) / intervals));
+    if (!followsDirection(ink, guide)) return false;
+    if (
+      distance(guide[0], guide.at(-1)) < 0.9 * expected &&
+      distance(ink[0], ink.at(-1)) > 0.96 * actual
+    )
+      return false;
+
+    // A consistent offset is much less important than the shape, on a 109-unit board.
+    let x = 0,
+      y = 0;
+    for (let i = 0; i <= intervals; i++) {
+      x += ink[i].x - guide[i].x;
+      y += ink[i].y - guide[i].y;
     }
-    return totalError / 17 <= 9;
+    x /= ink.length;
+    y /= ink.length;
+    const offset = Math.hypot(x, y);
+    if (offset > 19 || (offset > 4 && tracesAnotherStroke(ink, path, paths))) return false;
+    const tolerance = Math.min(17, Math.max(5, expected * 0.22));
+    return ink.every(
+      (point, i) => Math.hypot(point.x - guide[i].x - x, point.y - guide[i].y - y) <= tolerance
+    );
   }
   return { count, groups, key, progress, tasks, strokeMatches };
 })();

@@ -95,19 +95,35 @@ test('Kanji catalogue uses only explicitly taught characters and gives each a si
   for (const group of groups) {
     const words = group.lesson.topics.flatMap((t) => t.items.map((w) => ({ kanji: w[1], kana: w[0] })));
     for (const entry of group.entries) {
-      assert.ok(context.window.TANGO_STROKES[entry.char].length >= 1);
+      const strokes = context.window.TANGO_STROKES[entry.char].length;
+      assert.ok(strokes >= 1);
+      for (const language of ['ru', 'en', 'ja']) {
+        const first = K.tasks(entry, 1, words, language);
+        assert.equal(first.length, strokes === 1 || strokes >= 9 ? 5 : 6);
+        for (const q of first) {
+          if (q.type === 'characterWrite') {
+            assert.equal(q.char, entry.char);
+            assert.equal(q.hint, entry.meaning[language]);
+          } else {
+            assert.equal(q.type, 'characterChoice');
+            assert.equal(q.text, entry.char);
+            assert.equal(q.answer, entry.meaning[language]);
+            assert.equal(q.japanese, false);
+            assert.ok(!q.context && !q.sound);
+          }
+        }
+      }
       const tasks = Array.from({ length: K.count }, (_, i) => K.tasks(entry, i + 1, words, 'ru'));
       const writing = tasks.map((stage) => stage.filter((task) => task.type === 'characterWrite'));
       const full = writing[0].filter((q) => q.mode !== 'missing');
       assert.deepEqual(
         Array.from(full, (q) => q.mode),
-        ['trace', 'trace', 'trace', 'guided', 'guided', 'guided', 'write', 'write', 'write', 'write']
+        strokes >= 9 ? ['trace', 'guided', 'write'] : ['trace', 'trace', 'guided', 'write']
       );
       full.forEach((q, i) => {
         assert.equal(q.copy, i + 1);
-        assert.equal(q.copies, 10);
+        assert.equal(q.copies, full.length);
       });
-      const strokes = context.window.TANGO_STROKES[entry.char].length;
       for (const [i, session] of writing.entries()) {
         const gaps = session.filter((q) => q.mode === 'missing');
         assert.equal(gaps.length, strokes > 1 && i < 5 ? 1 : 0);
@@ -116,38 +132,92 @@ test('Kanji catalogue uses only explicitly taught characters and gives each a si
       }
       assert.ok(writing.at(-1).every((task) => task.mode === 'write'));
       for (const [index, stage] of tasks.entries()) {
-        assert.equal(stage.length, index === 0 ? 15 : 12);
-        assert.ok(stage.some((task) => task.type === 'characterWrite'));
-        assert.ok(stage.some((task) => task.type === 'characterBuild'));
-        assert.ok(stage.some((task) => task.type === 'characterListen' && task.sound && task.answer));
+        assert.ok(stage.some((task) => task.type === 'characterWrite' && task.mode === 'write'));
         assert.ok(stage.some((task) => task.type === 'characterChoice' && !task.japanese));
-        assert.ok(stage.some((task) => task.context?.includes(task.text)));
+        if (index === 0) continue;
+        assert.equal(stage.length, index === 1 ? 8 : 9);
+        assert.ok(stage.some((task) => task.type === 'characterBuild'));
         assert.ok(new Set(stage.filter((task) => task.japanese).map((task) => task.text)).size >= 2);
+        const listen = stage.find((task) => task.type === 'characterListen');
+        if (index === 1) {
+          assert.ok(!listen && !stage.some((task) => task.context));
+          continue;
+        }
+        assert.ok(listen.sound && listen.alternatives.includes(listen.answer));
+        assert.equal(new Set(listen.alternatives).size, 3);
+        assert.ok(listen.alternatives.every((word) => word.includes(entry.char)));
+        assert.ok(stage.some((task) => task.context?.includes(task.text)));
       }
     }
   }
 });
 
-test('Kanji progress counts contiguous completions and writing rejects reversed strokes', () => {
+test('Kanji progress counts contiguous completions', () => {
   const K = context.window.TANGO_KANJI;
   const saved = { [K.key('山', 1)]: '2026-12-08', [K.key('山', 3)]: '2026-12-08' };
   assert.equal(K.progress(saved, '山'), 1);
   assert.equal(K.progress(saved, '川'), 0);
   saved[K.key('山', 2)] = '2026-12-08';
   assert.equal(K.progress(saved, '山'), 3);
+});
 
-  const path = { getTotalLength: () => 55, getPointAtLength: (d) => ({ x: 25, y: 20 + d }) };
+test('Writing accepts imprecise placement and variable speed but checks direction, shape and order', () => {
+  const { strokeMatches } = context.window.TANGO_KANJI;
+  const vertical = (x, length) => ({
+    getTotalLength: () => length,
+    getPointAtLength: (d) => ({ x, y: 20 + d }),
+  });
+  const path = vertical(25, 55);
   const stroke = [0, 15, 30, 45, 55].map(path.getPointAtLength);
-  assert.equal(K.strokeMatches(stroke, path), true);
-  assert.equal(K.strokeMatches(stroke.slice().reverse(), path), false);
-  assert.equal(
-    K.strokeMatches(
+  assert.ok(strokeMatches(stroke, path));
+  assert.ok(
+    strokeMatches(
+      [
+        { x: 40, y: 23 },
+        { x: 42, y: 25 },
+        { x: 41, y: 61 },
+        { x: 40, y: 71 },
+      ],
+      path
+    )
+  );
+  assert.ok(!strokeMatches(stroke.slice().reverse(), path));
+  assert.ok(!strokeMatches(stroke.slice(0, 2), path));
+  assert.ok(
+    !strokeMatches(
       stroke.map(({ x, y }) => ({ x: x + 24, y })),
       path
-    ),
-    false
+    )
   );
+  const neighbor = vertical(39, 55);
+  assert.ok(!strokeMatches(stroke, neighbor, [path, neighbor]));
+  const dot = vertical(25, 8);
+  assert.ok(
+    !strokeMatches(
+      [
+        { x: 25, y: 28 },
+        { x: 25, y: 20 },
+      ],
+      dot
+    )
+  );
+  assert.ok(
+    !strokeMatches(
+      [
+        { x: 25, y: 20 },
+        { x: 34, y: 20 },
+      ],
+      dot
+    )
+  );
+  const corner = {
+    getTotalLength: () => 60,
+    getPointAtLength: (d) => ({ x: 15 + Math.min(30, d), y: 20 + Math.max(0, d - 30) }),
+  };
+  assert.ok(strokeMatches([0, 30, 60].map(corner.getPointAtLength), corner));
+  assert.ok(!strokeMatches([0, 60].map(corner.getPointAtLength), corner));
 });
+
 test('Every vocabulary entry has a Japanese sentence and two translations', () => {
   const example = context.window.TANGO_USAGE;
   for (const lesson of course)
