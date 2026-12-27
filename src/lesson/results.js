@@ -1,13 +1,14 @@
 import { el, $, action } from '../ui/dom.js';
-import { happyCat, regularCat } from '../ui/mascot.js';
+import { resultHero, playCelebration, clearResult } from './finish-art.js';
 import { calm, countUp } from '../ui/motion.js';
 import { t, topicName } from '../core/locale.js';
+import { sample } from './chrome.js';
 import { activeLesson } from './state.js';
 import { startMode } from './modes.js';
 import { startLesson, startKanjiStudy, startMistakes, startSmart } from './start.js';
 import { shuffle, dayKey } from '../core/utils.js';
 import { sayBtn, speak } from '../ui/sound.js';
-import { dots, kanjiProgress, segBar } from '../ui/progress.js';
+import { dots, setKanjiMeter, segBar } from '../ui/progress.js';
 import { screen, show, goBack } from '../ui/router.js';
 import { completeLesson } from './scoring.js';
 import { progressState, storageKey, account, authVerified } from '../core/session.js';
@@ -16,43 +17,11 @@ import { KANJI, TOPICS, WORDS } from '../core/course.js';
 import { storage } from '../core/storage.js';
 import { save } from '../core/sync.js';
 import { streak, percentLearned, wordLevel, wordRecord } from '../core/study.js';
-import { awardProgress, awardIcon } from '../profile/awards.js';
+import { awardProgress, awardIcon, openMedal } from '../profile/awards.js';
 import { bottomPanel } from '../ui/dialogs.js';
 import { streakSplash } from '../profile/profile.js';
 import { pickWeak } from './plan.js';
 
-let celebration;
-function clearResult() {
-  celebration?.destroy();
-  celebration = null;
-}
-function resultHero(passed, title) {
-  const hero = el('header', 'finish-hero');
-  const cat = el('img');
-  cat.alt = '';
-  cat.src = passed ? happyCat : regularCat;
-  hero.append(cat, el('h2', '', title));
-  if (passed && window.lottie) {
-    const sticker = el('div', 'tosya-sticker');
-    sticker.setAttribute('aria-hidden', 'true');
-    try {
-      // The player mutates its input. Give each lesson a fresh copy.
-      celebration = window.lottie.loadAnimation({
-        container: sticker,
-        renderer: 'svg',
-        autoplay: false,
-        loop: false,
-        animationData: JSON.parse($('successSticker').textContent),
-      });
-      if (calm()) celebration.goToAndStop(celebration.totalFrames - 1, true);
-      cat.replaceWith(sticker);
-      celebration.addEventListener('error', () => sticker.replaceWith(cat));
-    } catch {
-      sticker.replaceWith(cat);
-    }
-  }
-  return hero;
-}
 function reviewSection(body, words, gram, review) {
   if (!words.length) return;
   const group = el('section', 'recap' + (review ? ' review' : ''));
@@ -82,7 +51,7 @@ function reviewSection(body, words, gram, review) {
       copy = el('div', 'recap-copy');
     const answer = w.dialogue ? w.question + '　' + w.answer : w.kana;
     const meaning = w.g && w.jp && !w.jp.includes('＿') ? w.jp + ' · ' + w.kind.toLowerCase() : w.gl;
-    copy.append(el('b', 'jp', answer), el('span', '', meaning));
+    copy.append(sample('b', 'jp', answer), el('span', '', meaning));
     row.append(copy);
     if (!gram) {
       const audio = sayBtn(w.kana);
@@ -102,8 +71,8 @@ async function revealResult(source) {
   const result = $('result'),
     lesson = $('lesson');
   const box = result.getBoundingClientRect();
-  const x = source.left + source.width / 2 - box.left;
-  const y = source.top + source.height / 2 - box.top;
+  const x = source.x - box.left;
+  const y = source.y - box.top;
   const radius = Math.ceil(Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y))) + 2;
   const circle = (r) => `circle(${r}px at ${x}px ${y}px)`;
   lesson.hidden = false;
@@ -113,11 +82,11 @@ async function revealResult(source) {
   const rim = el('div', 'result-wave');
   rim.setAttribute('aria-hidden', 'true');
   result.before(rim);
-  const timing = { duration: 680, delay: 140, easing: 'cubic-bezier(.45,.04,.22,1)', fill: 'both' };
+  const timing = { duration: 480, delay: 100, easing: 'cubic-bezier(.45,.04,.22,1)', fill: 'both' };
   const crest = rim.animate([{ clipPath: circle(0) }, { clipPath: circle(radius) }], timing);
   const reveal = result.animate([{ clipPath: circle(0) }, { clipPath: circle(radius) }], {
     ...timing,
-    delay: 190,
+    delay: 138,
   });
   try {
     await reveal.finished;
@@ -160,21 +129,21 @@ function finish(passed, source) {
   const body = $('rBody');
   body.replaceChildren();
   body.scrollTop = 0;
-  body.append(resultHero(passed, title));
+  const hero = resultHero(passed, title, kanji);
+  const score = el('div', 'panel result-summary');
   const details = el('div', 'lesson-details');
-  if (text) details.append(el('p', 'finish-note', text));
-  const animateStats = renderStats(body, n, acc);
-  renderEarnedAwards(details);
+  if (text) (passed ? details : hero).append(el('p', 'finish-note', text));
+  body.append(hero, score);
+  const animateStats = renderStats(score, n, acc);
   let playProgress;
   if (kanji) {
-    const progress = el('div', 'panel r-prog');
+    const progress = el('div', 'r-prog');
     const known = KANJI.progress(progressState.passed, kanji.entry.char);
-    progress.append(
-      el('b', '', t('kanjiProgress', kanji.entry.char, known, KANJI.count)),
-      kanjiProgress(known)
-    );
-    body.append(progress);
-  } else playProgress = renderWordResult(body, details, gram);
+    setKanjiMeter(progress, kanji.entry.char, known);
+    progress.style.setProperty('--previous', kanji.done / KANJI.count);
+    score.append(progress);
+  } else playProgress = renderWordResult(score, details, gram);
+  renderEarnedAwards(body);
   renderResultActions(kanji, passed, details);
   activeLesson.resultStreak = extended ? n : 0;
   presentResult(body, source, passed, () => {
@@ -202,8 +171,8 @@ function renderStats(body, n, acc) {
   xpB.textContent = '+0';
   accB.textContent = '0%';
   return () => {
-    countUp(xpB, 0, activeLesson.xp, 900, (v) => '+' + v);
-    countUp(accB, 0, acc, 900, (v) => v + '%');
+    countUp(xpB, 0, activeLesson.xp, 560, (v) => '+' + v);
+    countUp(accB, 0, acc, 560, (v) => v + '%');
   };
 }
 
@@ -216,7 +185,7 @@ function presentResult(body, source, passed, play) {
     heading.focus({ preventScroll: true });
     play();
     if (passed) {
-      if (!calm()) celebration?.play();
+      playCelebration();
       speak('すごい！');
     }
   };
@@ -225,18 +194,19 @@ function presentResult(body, source, passed, play) {
   else present();
 }
 
-function renderEarnedAwards(details) {
-  if (account && authVerified && activeLesson.previousAwards) {
-    for (const [sign, label, v, n] of awardProgress()) {
-      if (v < n || activeLesson.previousAwards.has(sign)) continue;
-      const reward = el('div', 'earned-now'),
-        copy = el('div', '');
-      copy.append(el('small', '', t('badgeNew')), el('strong', '', label));
-      reward.append(awardIcon(sign, true), copy);
-      details.append(reward);
-    }
+function renderEarnedAwards(body) {
+  if (!account || !authVerified || !activeLesson.previousAwards) return;
+  for (const [sign, label, value, goal] of awardProgress()) {
+    if (value < goal || activeLesson.previousAwards.has(sign)) continue;
+    const reward = action('', () => openMedal(sign, label), 'earned-now');
+    reward.setAttribute('aria-haspopup', 'dialog');
+    const copy = el('span', 'earned-copy');
+    copy.append(el('small', '', t('badgeNew')), el('strong', '', label));
+    reward.append(awardIcon(sign, true), copy);
+    body.append(reward);
   }
 }
+
 function resultCopy({ topic, clean, wasDone, passed, kanji, acc, gram }) {
   let title, text;
   if (topic && clean) {
@@ -270,10 +240,10 @@ function renderResultActions(kanji, passed, details) {
   const back = () => leaveResult(goBack);
   const practice = () => leaveResult(restartLesson);
   if (kanji) {
-    // Character lessons have no word recap. Show any new rewards in place.
-    $('rBody').append(...details.children);
     const advance = passed && KANJI.progress(progressState.passed, kanji.entry.char) < KANJI.count;
-    const backLabel = activeLesson.origin === 'unit' ? t('back') : t('kanjiToCatalog');
+    const backLabel = ['unit', 'profile'].includes(activeLesson.origin)
+      ? t('back')
+      : t('kanjiToCatalog');
     primary.textContent = advance ? t('kanjiAgain') : passed ? backLabel : t('again');
     secondary.textContent = passed && !advance ? t('again') : backLabel;
     primary.onclick = passed && !advance ? back : practice;
@@ -310,7 +280,7 @@ function renderWordResult(body, details, gram) {
     p1 = percentLearned(scope);
   const learned = attempted.filter((w) => wordLevel(w) === 3).length;
   const studying = attempted.length - learned;
-  const rp = el('div', 'panel r-prog'),
+  const rp = el('div', 'r-prog'),
     rn = el('div', 'nm'),
     pB = el('b'),
     pv = el('span', 'pv');

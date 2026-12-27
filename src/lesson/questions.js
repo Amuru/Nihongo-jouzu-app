@@ -1,7 +1,7 @@
 import { t } from '../core/locale.js';
 import { el } from '../ui/dom.js';
 import { sayBtn, speak } from '../ui/sound.js';
-import { qEl, act, setFoot, head, animateQuestionEntrance } from './chrome.js';
+import { qEl, act, setFoot, head, animateQuestionEntrance, sample } from './chrome.js';
 import { renderOptions, renderMatch, renderBuild } from './controls.js';
 import { shuffle, graphemes } from '../core/utils.js';
 import { modeLabels } from './modes.js';
@@ -22,7 +22,7 @@ function renderDialogue(q, kind) {
   kind.append(t('replyPrompt'));
   const line = el('div', 'dialogue-line'),
     play = sayBtn(w.question);
-  line.append(el('span', 'jp', w.question));
+  line.append(sample('span', 'jp', w.question));
   if (play) line.append(play);
   qEl.append(line);
   q.answer = w.answer;
@@ -42,15 +42,9 @@ function renderMode(q, kind) {
     replay.setAttribute('aria-label', t('playWord'));
     prompt.append(replay, el('small', '', t('tapToListen')));
     speak(w.kana);
-  } else
-    prompt.append(
-      el(
-        'b',
-        type === 'translate' ? '' : 'jp',
-        type === 'reading' ? w.kanji : type === 'pair' ? w.kana : w.gl
-      )
-    );
-  if (type === 'pair' && homophoneContext(w)) prompt.append(el('span', 'jp', homophoneContext(w)));
+  } else if (type === 'translate') prompt.append(el('b', '', w.gl));
+  else prompt.append(sample('b', 'jp', type === 'reading' ? w.kanji : w.kana));
+  if (type === 'pair' && homophoneContext(w)) prompt.append(sample('span', 'jp', homophoneContext(w)));
   if (type === 'listen' || type === 'pair') {
     q.answer = w.gl;
     q.japanese = false;
@@ -83,8 +77,8 @@ function renderMode(q, kind) {
 function renderQuestion() {
   head();
   qEl.parentElement.scrollTop = 0;
-  animateQuestionEntrance(activeLesson.i === 0);
   const q = activeLesson.queue[activeLesson.i];
+  animateQuestionEntrance(activeLesson.i === 0, q.type === 'characterWrite');
   activeLesson.answered = false;
   activeLesson.sel = null;
   activeLesson.built = null;
@@ -112,9 +106,9 @@ function renderWordTask(q, kind) {
     sayOpts = true;
   if (q.type === 'jp2ru') {
     kind.append(t('qJp'));
-    main.append(el('div', 'big', w.kana));
-    if (hintKanji(w)) main.append(el('div', 'sub', w.kanji));
-    if (homophoneContext(w)) main.append(el('div', 'jp sense', homophoneContext(w)));
+    main.append(sample('div', 'big', w.kana));
+    if (hintKanji(w)) main.append(sample('div', 'sub', w.kanji));
+    if (homophoneContext(w)) main.append(sample('div', 'jp sense', homophoneContext(w)));
     const sb = sayBtn(w.kana);
     if (sb) prompt.append(sb);
     q.answer = w.gl;
@@ -128,12 +122,12 @@ function renderWordTask(q, kind) {
     q.opts = q.opts || shuffle([w.kana, ...distract(w, 'kana', 3)]);
   } else if (q.type === 'kanji') {
     kind.append(t('qKanji'));
-    main.append(el('div', 'big', w.kanji), el('div', 'sub', w.gl));
+    main.append(sample('div', 'big', w.kanji), el('div', 'sub', w.gl));
     q.answer = w.kana;
     q.opts = q.opts || shuffle([w.kana, ...distract(w, 'kana', 3)]);
   } else if (q.type === 'gch') {
     kind.append(w.kind);
-    main.append(el('div', 'big sent', w.jp), el('div', 'sub', w.ru));
+    main.append(sample('div', 'big sent', w.jp), el('div', 'sub', w.ru));
     q.answer = w.answer;
     q.opts = q.opts || shuffle([w.answer, ...shuffle(w.wrong).slice(0, 3)]);
     two = q.opts.every((o) => o.length <= 4); // Two columns only when every answer fits on one line.
@@ -169,9 +163,9 @@ function renderIntro(q, kind) {
   kind.append(t('newWord'));
   const card = el('div', 'intro');
   card.dataset.id = w.id;
-  if (w.ex) card.append(el('span', 'ex', '例外'));
-  if (showKanji(w)) card.append(el('div', 'kanji', w.kanji));
-  card.append(el('div', 'kana', w.kana), el('div', 'romaji', w.romaji), el('div', 'tr', w.gl));
+  if (w.ex) card.append(sample('span', 'ex', '例外'));
+  if (showKanji(w)) card.append(sample('div', 'kanji', w.kanji));
+  card.append(sample('div', 'kana', w.kana), el('div', 'romaji', w.romaji), el('div', 'tr', w.gl));
   if (w.nt) card.append(el('div', 'note' + (w.ex ? ' exn' : ''), w.nt));
   const sb = sayBtn(w.kana);
   if (sb) card.append(sb);

@@ -7,8 +7,8 @@
   --chart: #704be6;
   --card: #ffffff;
   --ink: #1d2238;
-  --muted: #6b6f85;
-  --line: #e3ded3;
+  --muted: #656a80;
+  --line: #e4e5ef;
   --accent: #4655d4;
   --accent-ink: #ffffff;
   --accent-edge: #2f3cad;
@@ -30,16 +30,16 @@
   :root:not([data-theme='light']) {
     --chart-tint: 58%;
     --cover-strength: 22%;
-    --surface: #252a43;
+    --surface: #262835;
     --tint: #282645;
     --control: #343352;
     --chart: #b49bff;
-    --bg: #14172a;
-    --card: #1e2238;
-    --ink: #eef0f8;
-    --muted: #9da2bd;
-    --line: #30365a;
-    --accent: #7d89f0;
+    --bg: #15161f;
+    --card: #1e202d;
+    --ink: #f3f3fa;
+    --muted: #aeb3c9;
+    --line: #383c52;
+    --accent: #97a1ff;
     --accent-ink: #10132a;
     --accent-edge: #5662c9;
     --gold: #f0b65c;
@@ -59,16 +59,16 @@
 :root[data-theme='dark'] {
   --chart-tint: 58%;
   --cover-strength: 22%;
-  --surface: #252a43;
+  --surface: #262835;
   --tint: #282645;
   --control: #343352;
   --chart: #b49bff;
-  --bg: #14172a;
-  --card: #1e2238;
-  --ink: #eef0f8;
-  --muted: #9da2bd;
-  --line: #30365a;
-  --accent: #7d89f0;
+  --bg: #15161f;
+  --card: #1e202d;
+  --ink: #f3f3fa;
+  --muted: #aeb3c9;
+  --line: #383c52;
+  --accent: #97a1ff;
   --accent-ink: #10132a;
   --accent-edge: #5662c9;
   --gold: #f0b65c;
@@ -242,7 +242,7 @@ input:focus-visible {
   width: min(80%, 66px);
   height: 40px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 8%, var(--bg));
+  background: var(--soft);
 }
 .tabs:active .tab-indicator {
   transition-duration: 100ms;
@@ -267,7 +267,7 @@ input:focus-visible {
   outline-offset: -2px;
 }
 .tabs button[aria-current='page'] {
-  color: var(--ink);
+  color: var(--accent);
 }
 .tabs button:active {
   transform: scale(0.92);
@@ -311,8 +311,19 @@ input:focus-visible {
     transform: scale(0.9);
   }
 }
-.screen[data-tab-entry] {
-  animation: tab-page-in 180ms ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  .screen[data-tab-entry] {
+    animation: tab-page-in 200ms var(--ease-out);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs button,
+  .tab-indicator {
+    transition: none;
+  }
+  .tabs button:active {
+    transform: none;
+  }
 }
 .screen[data-tab-entry='back'] {
   --entry-offset: -8px;

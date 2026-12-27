@@ -53,17 +53,27 @@ function mountKanjiPad(body, { char, mode, missing, copy, copies }, onComplete) 
             ? ''
             : counter + t('kanjiStroke', step + 1, reference.length);
   }
-  bindDrawing(elements, ready, (points) => {
+  bindDrawing(elements, ready, (points, event) => {
     if (!KANJI.strokeMatches(points, reference[step])) {
       misses++;
       update();
       buzz([25, 30, 25]);
       return;
     }
+    const stroke = reference[step];
     misses = 0;
     step = gap ? reference.length : step + 1;
     update();
-    if (ready()) onComplete();
+    if (!calm()) {
+      stroke.animate(
+        [
+          { stroke: 'var(--accent)', strokeWidth: 'calc(var(--pen) * 1.16)' },
+          { stroke: 'var(--ink)', strokeWidth: 'var(--pen)' },
+        ],
+        { duration: 185, easing: 'ease-out' }
+      );
+    }
+    if (ready()) onComplete(event);
     else buzz(8);
   });
   update();
@@ -148,7 +158,7 @@ function bindDrawing({ board, ink }, ready, onStroke) {
     draw(e);
     pointer = null;
     line.remove();
-    onStroke(points);
+    onStroke(points, e);
   };
   board.onpointercancel = board.onlostpointercapture = (e) => {
     if (pointer !== e.pointerId) return;

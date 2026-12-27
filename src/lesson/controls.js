@@ -1,7 +1,7 @@
 import { el } from '../ui/dom.js';
 import { t } from '../core/locale.js';
 import { activeLesson, lessonIsCurrent } from './state.js';
-import { act, qEl, setFoot, head } from './chrome.js';
+import { act, qEl, setFoot, head, sample } from './chrome.js';
 import { speak, buzz, sfx } from '../ui/sound.js';
 import { shuffle } from '../core/utils.js';
 import { resolve } from './feedback.js';
@@ -14,10 +14,9 @@ function renderOptions(options, jpOpts, two, sayOpts) {
     b.type = 'button';
     b.dataset.v = o;
     b.setAttribute('aria-pressed', 'false');
-    b.append(
-      el('span', 'n', n + 1),
-      el('span', 't' + (jpOpts && o !== '×' ? ' jp' : ''), o === '×' ? t('nothing') : o)
-    );
+    const label =
+      jpOpts && o !== '×' ? sample('span', 't jp', o) : el('span', 't', o === '×' ? t('nothing') : o);
+    b.append(el('span', 'n', n + 1), label);
     b.onclick = () => {
       if (activeLesson.answered) return;
       activeLesson.sel = o;
@@ -36,36 +35,40 @@ function renderBuild(q, target, extra, wide) {
   const line = el('div', 'line'),
     bank = el('div', 'bank'),
     cls = 'btn tile' + (wide ? ' w' : '');
+  line.lang = bank.lang = 'ja';
   activeLesson.built = [];
   q.target = target;
-  const draw = () => {
-    line.innerHTML = '';
-    bank.innerHTML = '';
-    activeLesson.built.forEach((t) => {
-      const b = el('button', cls, t.g);
-      b.type = 'button';
-      b.onclick = () => {
-        if (activeLesson.answered) return;
-        activeLesson.built = activeLesson.built.filter((x) => x !== t);
-        draw();
-      };
-      line.append(b);
+  const picks = tiles.map((tile) => {
+    const source = el('button', cls, tile.g);
+    const placed = el('button', cls, tile.g);
+    source.type = placed.type = 'button';
+    source.onclick = () => {
+      activeLesson.built.push(tile);
+      buzz(8);
+      draw();
+    };
+    placed.onclick = () => {
+      activeLesson.built = activeLesson.built.filter((x) => x !== tile);
+      draw();
+    };
+    bank.append(source);
+    return { source, placed };
+  });
+  function draw() {
+    tiles.forEach((tile, i) => {
+      const used = activeLesson.built.includes(tile);
+      const { source, placed } = picks[i];
+      source.classList.toggle('ghost', used);
+      source.disabled = used || activeLesson.answered;
+      placed.disabled = activeLesson.answered;
+      if (!used) placed.remove();
     });
-    tiles.forEach((t) => {
-      const used = activeLesson.built.includes(t),
-        b = el('button', cls + (used ? ' ghost' : ''), t.g);
-      b.type = 'button';
-      if (used) b.tabIndex = -1;
-      b.onclick = () => {
-        if (activeLesson.answered || used) return;
-        activeLesson.built.push(t);
-        buzz(8);
-        draw();
-      };
-      bank.append(b);
-    });
+    for (const tile of activeLesson.built) {
+      const { placed } = picks[tile.id];
+      if (!placed.parentNode) line.append(placed);
+    }
     if (activeLesson.action === 'check') act.disabled = !activeLesson.built.length;
-  };
+  }
   activeLesson.redraw = draw;
   qEl.append(line, bank);
   setFoot('', '', '', t('check'), 'check');
@@ -77,12 +80,16 @@ function renderMatch(q, kind) {
   const left = el('div'),
     right = el('div'),
     wrap = el('div', 'match');
+  left.lang = 'ja';
   let sL = null,
     sR = null,
     matched = 0;
-  const pick = (b, side) => {
+  const pending = new Map();
+  const pick = (b, side, event) => {
     if (!lessonIsCurrent() || activeLesson.queue[activeLesson.i] !== q || b.classList.contains('ok'))
       return;
+    clearTimeout(pending.get(b));
+    b.classList.remove('bad');
     if (side === 'L') {
       sL && sL.setAttribute('aria-pressed', 'false');
       sL = b;
@@ -99,8 +106,6 @@ function renderMatch(q, kind) {
     a.setAttribute('aria-pressed', 'false');
     c.setAttribute('aria-pressed', 'false');
     if (a.dataset.k === c.dataset.k) {
-      a.classList.remove('bad');
-      c.classList.remove('bad');
       a.classList.add('ok');
       c.classList.add('ok');
       a.disabled = c.disabled = true;
@@ -108,7 +113,7 @@ function renderMatch(q, kind) {
       buzz(12);
       if (matched === q.ws.length) {
         sfx(true);
-        resolve(true, q);
+        resolve(true, q, event);
       }
     } else {
       activeLesson.missedPairs.add(a.dataset.k);
@@ -117,10 +122,11 @@ function renderMatch(q, kind) {
         q.ws.find((w) => w.id === c.dataset.k)
       );
       [a, c].forEach((x) => {
-        x.classList.remove('bad');
-        void x.offsetWidth;
         x.classList.add('bad');
-        setTimeout(() => x.classList.remove('bad'), 450);
+        pending.set(
+          x,
+          setTimeout(() => x.classList.remove('bad'), 380)
+        );
       });
       activeLesson.combo = 0;
       activeLesson.wrong++;
@@ -134,14 +140,14 @@ function renderMatch(q, kind) {
     b.type = 'button';
     b.dataset.k = w.id;
     b.dataset.say = w.kana;
-    b.onclick = () => pick(b, 'L');
+    b.onclick = (event) => pick(b, 'L', event);
     left.append(b);
   });
   shuffle(q.ws).forEach((w) => {
     const b = el('button', 'btn pair', w.gl);
     b.type = 'button';
     b.dataset.k = w.id;
-    b.onclick = () => pick(b, 'R');
+    b.onclick = (event) => pick(b, 'R', event);
     right.append(b);
   });
   wrap.append(left, right);

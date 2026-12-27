@@ -1,36 +1,102 @@
-/* The card shares the medal's drag physics. The button stays flat for hit testing. */
 #kanjiIntro {
-  --card-inset: 16px;
-  background: var(--paper);
-  padding: 12px var(--card-inset) var(--card-inset);
-  border-radius: calc(var(--radius) + var(--card-inset));
+  --card-inset: clamp(14px, 5.3vw, 22px);
+  --charm-height: clamp(160px, min(68vw, 34dvh), 284px);
+  max-width: 414px;
+  background: var(--card);
+  padding: 10px var(--card-inset) var(--card-inset);
+  border-radius: 30px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+#kanjiIntro::backdrop {
+  background: #0b0e248c;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 #kanjiIntro .compact-dialog-heading {
-  margin-bottom: 10px;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  text-align: left;
+  margin: 0 -6px 0 0;
 }
 #kanjiIntro h2 {
-  font-size: clamp(17px, 5vw, 20px);
-  font-variant-numeric: tabular-nums;
+  grid-column: 1;
+  font-size: 23px;
+  letter-spacing: -0.035em;
 }
-#flashcard {
-  width: 100%;
-  height: clamp(172px, 31dvh, 248px);
-  display: block;
+#kanjiIntro .compact-dialog-heading .icon-btn {
+  grid-column: 2;
+  background: radial-gradient(circle closest-side, var(--surface) 70%, transparent 73%);
+}
+#flashLesson {
+  color: var(--quiet);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+#flashLesson::before {
+  content: '/';
+  margin: 0 10px;
+  opacity: 0.55;
+}
+.charm-stage {
   position: relative;
-  border: 0;
-  border-radius: var(--radius);
-  padding: 0;
-  margin: 0 0 16px;
-  background: transparent;
-  perspective: 900px;
-  touch-action: none;
+  isolation: isolate;
+  margin-inline: calc(-1 * var(--card-inset));
+  height: var(--charm-height);
+  touch-action: pan-y;
+  overflow: clip;
   user-select: none;
   -webkit-user-select: none;
-  cursor: grab;
   -webkit-touch-callout: none;
+}
+#charmRail {
+  position: absolute;
+  inset: 0;
+  transform: translateX(var(--drag, 0));
+  perspective: 850px;
+}
+.charm-side,
+#flashcard {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  height: 91%;
+  width: calc(var(--charm-height) * 0.6772);
+  transform: translateX(-50%);
+  padding: 0;
+  margin: 0;
+  display: block;
+}
+.charm-side {
+  opacity: 0.4;
+  cursor: pointer;
+  transform: translateX(-50%) translateY(2%) rotate(var(--angle)) rotateY(var(--tilt)) scale(0.76);
+}
+#charmLeft {
+  left: 3%;
+  --angle: -14deg;
+  --tilt: 29deg;
+}
+#charmRight {
+  left: 97%;
+  --angle: 14deg;
+  --tilt: -29deg;
+}
+#flashcard {
+  border: 0;
+  border-radius: 20%;
+  background: none;
+  perspective: 900px;
+  cursor: grab;
+  z-index: 2;
+  opacity: 1;
+  box-shadow: none;
 }
 #flashcard:active {
   cursor: grabbing;
+}
+#kanjiIntro[data-tapped] #flashcard:focus-visible {
+  outline: none;
 }
 #flashcardBody {
   position: absolute;
@@ -38,111 +104,132 @@
   transform-style: preserve-3d;
   pointer-events: none;
 }
+#flashcard[aria-pressed='true'] #flashcardBody {
+  transform: rotateY(180deg);
+}
 .flash-face {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: 16px 18px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  box-shadow:
-    inset 0 1px 1px #ffffff42,
-    0 3px 0 #453b8b,
-    0 10px 24px -12px #24245377;
-  background:
-    radial-gradient(ellipse at 85% 4%, #9975e687, transparent 58%),
-    linear-gradient(130deg, #252951, #484fa8);
-  color: #fff;
-  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(1px);
 }
-.flash-face::before {
-  content: '';
-  position: absolute;
-  inset: 0;
+#charmRail svg {
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
-  z-index: -1;
-  background: linear-gradient(150deg, transparent 22%, #fff5);
-  mask: var(--wave-print) center bottom / 58px 29px repeat;
 }
-.flash-top,
-.flash-bottom {
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-.flash-top {
-  justify-content: space-between;
-  color: #ffe1ab;
-}
-.flash-bottom {
-  justify-content: center;
-  gap: 7px;
-  color: #f1eeff;
-}
-.flash-bottom::before {
-  content: '';
-  width: 17px;
-  height: 17px;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 10a8 8 0 0 1 14-3l2 3m0-5v5h-5M20 14a8 8 0 0 1-14 3l-2-3m0 5v-5h5'/%3E%3C/svg%3E")
-    center/contain no-repeat;
-}
-#flashMeter .kanji-progress {
-  width: 76px;
-  gap: 3px;
-}
-#flashMeter i {
-  height: 4px;
-  background: #ffffff42;
-}
-#flashMeter i.done {
-  background: #ffe0a6;
-}
-#introSign,
-#introMeaning {
-  place-self: center;
-  line-height: 1.12;
-}
-#introSign {
-  font-weight: 700;
-  font-size: clamp(74px, 14dvh, 114px);
-  text-shadow: 0 4px 10px #14172c40;
+.flash-face svg {
+  filter: drop-shadow(0 7px 5px #0c17322b);
 }
 .flash-back {
-  transform: rotateY(180deg) translateZ(0);
-  background:
-    radial-gradient(ellipse at 0% 50%, #6958b7, transparent 80%),
-    linear-gradient(155deg, #2c2d60, #5447a0);
+  transform: rotateY(180deg) translateZ(1px);
 }
+#flashcard[aria-pressed='false'] .flash-back,
+#flashcard[aria-pressed='true'] .flash-front {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #flashcard[aria-pressed='false'] .flash-back,
+  #flashcard[aria-pressed='true'] .flash-front {
+    transition: visibility 0s 100ms;
+  }
+}
+
 #introMeaning {
-  font-size: clamp(21px, 6.6vw, 27px);
-  font-weight: 800;
+  position: absolute;
+  inset: 31% 15% 30%;
+  display: grid;
+  align-content: center;
+  color: #fff9df;
+  font-size: calc(var(--charm-height) * 0.086);
+  line-height: 1.13;
+  font-weight: 850;
   overflow-wrap: anywhere;
   text-wrap: balance;
+  text-shadow: 0 1px 3px #2b123488;
 }
-#kanjiIntro dl {
-  margin-bottom: 12px;
-  border-radius: var(--radius);
-  padding-inline: 16px;
+#introMeaning.long {
+  font-size: calc(var(--charm-height) * 0.064);
+}
+#introSign,
+#flipLabel,
+#charmState {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#charmStudy,
+#charmTest {
+  display: grid;
+  gap: 12px;
+  grid-template-rows: minmax(68px, auto) minmax(48px, auto);
+  margin: 0 0 18px;
+}
+#introExample {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  position: relative;
+  font-weight: 550;
+  line-height: 1.3;
 }
 #introExample > .jp {
   display: flex;
+  gap: 9px;
   align-items: baseline;
-  gap: 4px 8px;
   flex-wrap: wrap;
-  min-width: 0;
+  justify-content: center;
+  padding-inline: 44px;
+  min-height: var(--tap-size);
+  align-content: center;
 }
-#introExample .reading-arrow {
+@media (max-width: 359px) {
+  #introExample > .jp.long {
+    gap: 5px;
+  }
+  #introExample .jp.long strong {
+    font-size: 19px;
+  }
+  #introExample .jp.long span {
+    font-size: 13px;
+  }
+}
+#introExample strong,
+#testWord {
+  font-size: 23px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+#introExample > .jp span,
+#testPrompt {
+  font-size: 15px;
   color: var(--quiet);
-  font-family: var(--font-ui);
-  font-weight: 500;
+}
+.charm-readings {
+  display: flex;
+  justify-content: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.charm-readings .jp {
+  color: var(--ink);
+  font-weight: 600;
 }
 #introExample .say {
+  position: absolute;
+  right: 0;
+  top: 0;
   background: var(--soft);
   color: var(--accent);
   border-radius: 50%;
@@ -153,45 +240,183 @@
   width: 22px;
   height: 22px;
 }
-@media (max-width: 359px) {
-  #introExample > .jp {
-    flex-direction: column;
-    gap: 2px;
-  }
-  #introExample .reading-arrow {
-    display: none;
-  }
-  #introExample .jp span:last-child {
-    font-size: 14px;
-    color: var(--quiet);
-    font-weight: 600;
-  }
+#charmProgress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-#kanjiIntro .reading-row {
-  padding-block: 10px;
+#charmProgress .icon-btn {
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
 }
-#kanjiIntro dt {
+#charmProgress svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.3;
+}
+#flashMeter {
+  display: grid;
+  gap: 8px;
+  width: 47%;
+  max-width: 160px;
   color: var(--quiet);
-  font-weight: 600;
-}
-#kanjiIntro dd {
+  font-size: 13px;
   font-weight: 700;
 }
-#kanjiIntro #introStart {
+#flashMeter .kanji-progress {
+  height: 6px;
+}
+#charmTest {
+  grid-template-rows: minmax(32px, auto) minmax(36px, auto) minmax(48px, auto);
+  gap: 0;
+}
+#testChoices {
+  margin-top: 12px;
+  min-height: 48px;
+}
+#testWord {
+  align-self: end;
+}
+#testPrompt {
+  margin: 6px 0 0;
+  min-height: 24px;
+}
+#testChoices,
+.charm-actions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#testChoices button {
+  min-height: 48px;
+  background: var(--surface);
+  border-radius: 14px;
+  border: 0;
+  line-height: 1.2;
+  padding: 4px 2px;
+  letter-spacing: -0.03em;
+  font-size: clamp(13px, 3.8vw, 15px);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+#testChoices [data-answer='wrong'] {
+  background: var(--bad-bg);
+  color: color-mix(in srgb, var(--bad) 60%, var(--ink));
+}
+#testChoices [data-answer='right'] {
+  background: var(--good-bg);
+  color: color-mix(in srgb, var(--good) 60%, var(--ink));
+  opacity: 1;
+}
+#kanjiIntro[data-quiz] .charm-side {
+  pointer-events: none;
+  opacity: 0.14;
+}
+#flashcard:disabled {
+  cursor: default;
+}
+#charmSeal svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+#charmSeal {
+  position: absolute;
+  z-index: 3;
+  bottom: 12%;
+  right: 19%;
+  transform: rotate(-12deg);
+  background: var(--card);
+  width: 50px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 4px var(--card);
+  color: color-mix(in srgb, var(--bad) 85%, var(--ink));
+  aspect-ratio: 1;
+}
+.charm-actions {
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+}
+#kanjiIntro .charm-actions button {
   min-height: 52px;
+  font-size: 16px;
+  border: 0;
+  border-radius: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 8px 4px;
+  box-shadow: none;
 }
-@media (max-height: 660px) {
-  #kanjiIntro .reading-row {
-    padding-block: 6px;
+#charmQuiz {
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .charm-side:hover {
+    opacity: 0.65;
   }
-  #kanjiIntro dd {
-    font-size: 15px;
-  }
-  #kanjiIntro .compact-dialog-heading {
-    margin-bottom: 6px;
+  #charmProgress .icon-btn:hover,
+  #charmQuiz:hover {
+    background: var(--soft);
+    color: var(--accent);
   }
 }
-
+@media (prefers-reduced-motion: no-preference) {
+  #flashcardBody {
+    transition: transform 380ms cubic-bezier(0.18, 0.79, 0.24, 1);
+  }
+  #charmProgress .icon-btn,
+  #testChoices button {
+    transition: transform 140ms var(--motion-out);
+  }
+  #charmProgress .icon-btn:active,
+  #testChoices button:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+  #testChoices button[data-answer='wrong'] {
+    animation: charm-retry 240ms ease-out;
+  }
+  @keyframes charm-retry {
+    25% {
+      transform: translateX(-3px);
+    }
+    60% {
+      transform: translateX(2px);
+    }
+  }
+  #charmSeal {
+    animation: stamp-charm 280ms cubic-bezier(0.21, 1.45, 0.37, 1) both;
+  }
+  @keyframes stamp-charm {
+    from {
+      opacity: 0;
+      transform: rotate(-24deg) scale(1.65);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-12deg);
+    }
+  }
+}
+@media (max-height: 650px) {
+  #charmStudy,
+  #charmTest {
+    margin-bottom: 10px;
+  }
+  #charmStudy {
+    row-gap: 4px;
+  }
+  #testChoices {
+    margin-top: 4px;
+  }
+}
 /* Writing board. Accepted strokes and live ink use the same nib. */
 .q:has(.kanji-pad) {
   --question-gap: clamp(7px, 1.45dvh, 14px);

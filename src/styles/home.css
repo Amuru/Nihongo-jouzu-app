@@ -56,3 +56,253 @@
   border-radius: 20px;
   padding: 16px;
 }
+
+/* The town, mascot and both practice shortcuts share a 360 × 180 illustration. */
+.daily-post {
+  display: grid;
+  gap: 12px;
+}
+.post-scene {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 412px, max(304px, 49vh));
+  aspect-ratio: 2;
+  margin-inline: auto;
+}
+.post-town,
+.post-shortcut > svg,
+#tosya img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.post-sky {
+  fill: #ffebd5;
+}
+.post-clouds {
+  fill: #ffddba;
+}
+.post-mountain {
+  fill: #afb7e4;
+}
+.post-hills {
+  fill: #9b9ccf;
+}
+.post-trees {
+  fill: #696ca8;
+}
+.post-ground {
+  fill: #e8e5f7;
+}
+.post-night,
+[data-theme='dark'] .post-day {
+  display: none;
+}
+[data-theme='dark'] .post-night {
+  display: inline;
+}
+[data-theme='dark'] .post-sky {
+  fill: #39366c;
+}
+[data-theme='dark'] .post-clouds {
+  fill: #696498;
+}
+[data-theme='dark'] .post-mountain {
+  fill: #797caf;
+}
+[data-theme='dark'] .post-hills {
+  fill: #5a5e90;
+}
+[data-theme='dark'] .post-trees {
+  fill: #393865;
+}
+[data-theme='dark'] .post-ground {
+  fill: #272947;
+}
+.post-scene button {
+  position: absolute;
+  border: 0;
+  padding: 0;
+  background: none;
+  touch-action: manipulation;
+}
+.post-shortcut {
+  top: 42%;
+  width: 28%;
+  height: 40%;
+  min-height: var(--tap-size);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(11px, 3.55cqw, 14px);
+  font-weight: 800;
+  line-height: 1.25;
+  transform: rotate(var(--angle));
+}
+.post-shortcut b {
+  font-weight: 900;
+  font-size: clamp(21px, 7.6cqw, 31px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+}
+.post-shortcut b:lang(ja) {
+  font-family: var(--font-jp);
+}
+.post-shortcut span {
+  margin-bottom: 1.4cqw;
+}
+.post-shortcut > svg {
+  z-index: -1;
+  overflow: visible;
+  filter: drop-shadow(0 3px 2px #35104624);
+}
+@media (forced-colors: active) {
+  .post-shortcut > svg {
+    display: none;
+  }
+  .post-scene .post-shortcut {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+  }
+}
+#postSign {
+  --angle: -6deg;
+  left: 4%;
+  color: #542819;
+  transform-origin: 50% 90%;
+}
+#postCards {
+  --angle: 7deg;
+  right: 4%;
+  color: #262653;
+}
+.post-mid,
+.post-rear {
+  transform-origin: 50% 90%;
+  transform: rotate(-9deg);
+}
+.post-rear {
+  transform: rotate(5deg);
+}
+#tosya {
+  left: 35.25%;
+  top: 0;
+  width: 29.5%;
+  aspect-ratio: 1;
+  border-radius: 44%;
+  transform-origin: bottom;
+}
+#tosya .post-happy,
+#tosya.post-ready[aria-pressed='true'] img:first-child {
+  opacity: 0;
+}
+#tosya.post-ready[aria-pressed='true'] .post-happy {
+  opacity: 1;
+}
+.post-heart {
+  position: absolute;
+  top: 6%;
+  left: 3%;
+  width: 22%;
+  opacity: 0;
+}
+.post-summary {
+  min-height: 1.3em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.25px;
+}
+#nowSub {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  color: var(--quiet);
+  font-size: 16px;
+  font-weight: 700;
+}
+#nowSub:not(:empty)::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+#smartBtn {
+  min-height: 52px;
+  border-radius: 16px;
+  box-shadow:
+    var(--glint),
+    0 5px 10px -5px color-mix(in srgb, var(--accent-edge) 45%, transparent);
+}
+#smartBtn:not(:empty)::after {
+  content: '→';
+  display: inline-block;
+  margin-left: 8px;
+}
+@media (max-height: 650px) {
+  #home .h-body {
+    padding-top: 0;
+    gap: 12px;
+  }
+  .daily-post {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes post-heart {
+    0% {
+      opacity: 0;
+      transform: translateY(45%) scale(0.5) rotate(-16deg);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-23%) scale(1) rotate(-12deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-95%) scale(0.9) rotate(-22deg);
+    }
+  }
+  #tosya[aria-pressed='true'] .post-heart {
+    animation: post-heart 560ms ease-out;
+  }
+  #tosya,
+  .post-shortcut,
+  .post-rear,
+  .post-mid {
+    transition: transform var(--motion-enter) var(--motion-out);
+  }
+  #tosya img {
+    transition: opacity var(--motion-quick) ease-in;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #tosya:hover {
+      transform: rotate(4deg) scale(1.04);
+    }
+    .post-shortcut:hover,
+    .post-shortcut:focus-visible {
+      transform: translateY(-3px) scale(1.04);
+    }
+    #postCards:hover .post-mid {
+      transform: rotate(-16deg);
+    }
+    #postCards:hover .post-rear {
+      transform: translateY(-2px) rotate(9deg);
+    }
+  }
+  .post-scene button:active {
+    transition-duration: 80ms;
+    transform: scale(0.96) rotate(calc(-0.5 * var(--angle, 0deg)));
+  }
+}

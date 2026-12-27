@@ -19,7 +19,7 @@ function renderCharacterTask(q, heading) {
       )
     );
     qEl.append(el('div', 'sub', q.hint));
-    mountKanjiPad(qEl, q, () => resolve(true, q));
+    mountKanjiPad(qEl, q, (event) => resolve(true, q, event));
     return;
   }
   if (q.type === 'characterListen' && !canSpeak) {

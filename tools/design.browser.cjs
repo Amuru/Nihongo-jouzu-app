@@ -99,6 +99,11 @@ async function check(browser, width, height, colorScheme) {
     for (let i = 1; i <= 6; i++) passed['kanji:本:' + i] = '2026-01-01';
     for (let i = 1; i <= 2; i++) passed['kanji:月:' + i] = '2026-01-01';
   });
+  assert.equal(await page.locator('#postCards b').innerText(), '5');
+  assert.ok(await page.isEnabled('#postSign'));
+  assert.ok(await page.isEnabled('#smartBtn'));
+  await page.click('#tosya');
+  assert.equal(await page.getAttribute('#tosya', 'aria-pressed'), 'true');
   const tile = (c) => page.locator('#kanjiGroups .kanji-tile').filter({ hasText: c });
   const card = page.locator('#flashcard');
   const dialog = page.locator('#kanjiIntro');
@@ -109,6 +114,12 @@ async function check(browser, width, height, colorScheme) {
   ]) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });
     await page.click('[data-tab=profile]');
+    const earned = page.locator('#profileCharms .profile-charm');
+    assert.equal(await earned.count(), 1);
+    await earned.first().click();
+    assert.equal(await card.getAttribute('data-symbol'), '本');
+    assert.equal(await page.getAttribute('#flashMeter', 'aria-valuenow'), '6');
+    await page.keyboard.press('Escape');
     await page.click('#profileSettings');
     assert.equal(await page.locator('#profilePreferences canvas').count(), 0);
     await page.click('[data-lang=' + language + ']');
@@ -122,9 +133,16 @@ async function check(browser, width, height, colorScheme) {
     await trigger.focus();
     await page.keyboard.press('Enter');
     await dialog.waitFor();
-    assert.equal(await dialog.locator('h2').innerText(), title);
+    assert.ok((await page.getAttribute('#introStart', 'aria-label')).endsWith(title));
+    assert.equal(await page.getAttribute('#flashMeter', 'aria-valuenow'), '2');
+    assert.equal(await page.getAttribute('#flashMeter', 'aria-valuemax'), '6');
+    assert.equal(await dialog.locator('#flashMeter i').count(), 1);
+    assert.ok(
+      await dialog
+        .locator('#flashMeter i')
+        .evaluate((el) => Math.abs(new DOMMatrix(getComputedStyle(el).transform).a - 1 / 3) < 0.001)
+    );
     assert.ok(await card.evaluate((node) => node === document.activeElement));
-    // During the entrance the 3D face projects past the stationary hit target.
     await page.waitForFunction(
       () =>
         new DOMMatrix(getComputedStyle(document.getElementById('flashcardBody')).transform).isIdentity
@@ -136,6 +154,7 @@ async function check(browser, width, height, colorScheme) {
     );
     const bad = await dialog.evaluate((d) =>
       [...d.querySelectorAll('button')]
+        .filter((b) => b.getClientRects().length)
         .filter((b) => {
           const r = b.getBoundingClientRect();
           return r.width < 44 || r.height < 44 || b.scrollWidth > b.clientWidth + 1;
@@ -144,6 +163,10 @@ async function check(browser, width, height, colorScheme) {
     );
     assert.deepEqual(bad, []);
     await page.keyboard.press('ArrowRight');
+    assert.equal(await card.getAttribute('data-symbol'), '火');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await card.getAttribute('data-symbol'), '月');
+    await page.keyboard.press('Space');
     assert.equal(await card.getAttribute('aria-pressed'), 'true');
     assert.equal(await card.getAttribute('aria-labelledby'), 'introMeaning flipLabel');
     assert.deepEqual(await dialog.boundingBox(), box);
@@ -151,7 +174,8 @@ async function check(browser, width, height, colorScheme) {
     assert.ok(await trigger.evaluate((n) => document.activeElement === n));
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await tile('本').click();
-    assert.equal(await dialog.locator('#flashMeter .done').count(), 6);
+    assert.equal(await dialog.locator('#flashMeter .done').count(), 1);
+    assert.equal(await page.getAttribute('#flashMeter', 'aria-valuenow'), '6');
     assert.equal(await card.getAttribute('aria-pressed'), 'false');
     await page.keyboard.press('Space');
     assert.equal(await card.getAttribute('aria-pressed'), 'true');

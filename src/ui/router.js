@@ -29,6 +29,10 @@ function show(id) {
   if (id !== 'result') views.clearResult();
   delete $(screen).dataset.tabEntry;
   document.documentElement.classList.toggle('lesson-active', id === 'lesson');
+  const detail = ['unit', 'cheatsheet', 'note'];
+  if (screen !== id && (detail.includes(id) || detail.includes(screen)) && id !== 'lesson') {
+    $(id).dataset.tabEntry = detail.indexOf(id) > detail.indexOf(screen) ? 'forward' : 'back';
+  }
   screen = id;
   ['home', 'unit', 'cheatsheet', 'kanjiCatalog', 'note', 'dict', 'profile', 'lesson', 'result'].forEach(
     (s) => {
@@ -55,7 +59,14 @@ function goUnit(id) {
   show('unit');
   if (id) $('unit').querySelector('.scroll').scrollTop = 0;
 }
+function openKanji(entry, lesson) {
+  views.introduceKanji(entry, lesson);
+}
 function goBack() {
+  if (activeLesson.kanji && activeLesson.origin === 'profile') {
+    goProfile();
+    return;
+  }
   if (activeLesson.kanji && activeLesson.origin !== 'unit') {
     views.openKanjiCatalog(activeLesson.kanji.entry.char);
     return;
@@ -79,6 +90,7 @@ export {
   goHome,
   screen,
   openLesson,
+  openKanji,
   goBack,
   configureViews,
   tabButtons,

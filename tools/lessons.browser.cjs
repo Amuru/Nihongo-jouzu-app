@@ -110,6 +110,25 @@ const assert = require('node:assert/strict');
         }
         checkLayoutAfter(() => click('#act'));
       }
+      const earned = new Set();
+      function checkRewards() {
+        ensure(one('#rBody .finish-stamp svg'), 'missing completion seal');
+        const rewards = all('#rBody .earned-now');
+        if (!earned.size) ensure(rewards.length, 'first lesson achievement missing');
+        for (const reward of rewards) {
+          const sign = reward.querySelector('.award-icon.unlocked')?.textContent;
+          ensure(sign && !earned.has(sign), 'repeated or locked achievement');
+          ensure(reward.getBoundingClientRect().height >= 44, 'reward is missing from the result');
+          reward.click();
+          ensure(one('#medalDialog').open && one('#medalSign').textContent === sign, 'wrong reward');
+          ensure(
+            one('#medalTitle').textContent === reward.querySelector('strong').textContent,
+            'wrong title'
+          );
+          click('#medalClose');
+          earned.add(sign);
+        }
+      }
       function complete(missFirst = false) {
         const total = L.total;
         ensure(total > 0 && L.right === 0, 'initial progress');
@@ -132,6 +151,7 @@ const assert = require('node:assert/strict');
         }
         ensure(!one('#result').hidden && L.total === total && L.right === total, 'completion');
         ensure(L.xp > 0 && Object.keys(state().days).length === 1, 'xp and streak');
+        checkRewards();
         if (missFirst)
           ensure(
             missed && state().words[missed.id].m && !state().passed[L.topicId],
@@ -192,6 +212,7 @@ const assert = require('node:assert/strict');
         click('#act');
       }
       ensure(!one('#result').hidden && L.right === 0, 'failure');
+      ensure(!one('#rBody .finish-stamp'), 'failed lesson got a completion seal');
       click('#rHome');
       click('#uBack');
       function checkHeader() {

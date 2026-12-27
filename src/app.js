@@ -5,6 +5,7 @@ import { renderProfile } from './profile/profile.js';
 import { renderDict } from './screens/dictionary.js';
 import { renderUnit, renderCheatsheet } from './screens/unit.js';
 import { renderKanjiCatalog, openKanjiCatalog } from './screens/kanji.js';
+import { introduceKanji, refreshCharmProgress } from './screens/omamori.js';
 import { clearResult } from './lesson/results.js';
 import { activeLesson, clearLesson } from './lesson/state.js';
 import { storageKey, progressState, observeStorage, persist } from './core/session.js';
@@ -37,6 +38,7 @@ configureViews({
   cheatsheet: renderCheatsheet,
   kanjiCatalog: renderKanjiCatalog,
   openKanjiCatalog,
+  introduceKanji,
   clearResult,
 });
 function refreshProgress() {
@@ -51,6 +53,7 @@ function refreshProgress() {
     return;
   }
   refresh();
+  if ($('kanjiIntro').open) refreshCharmProgress();
 }
 observeStorage((saved) => {
   $('storageWarning').hidden = saved;

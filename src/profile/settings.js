@@ -58,6 +58,8 @@ function dismiss() {
 }
 
 trigger.onclick = () => {
+  // Native dialogs restore focus to the active element, including on touch devices.
+  trigger.focus({ preventScroll: true });
   const anchor = trigger.getBoundingClientRect();
   openPreferences(panel);
   window.addEventListener('pointerdown', trackBackdrop, true);
@@ -78,12 +80,12 @@ trigger.onclick = () => {
   );
 };
 panel.addEventListener('close', () => {
+  if (panel.open) return;
   window.removeEventListener('pointerdown', trackBackdrop, true);
   motion?.cancel();
   motion = null;
   panel.removeAttribute('data-closing');
   trigger.setAttribute('aria-expanded', 'false');
-  if (trigger.offsetWidth) trigger.focus({ preventScroll: true });
 });
 panel.addEventListener('click', (event) => {
   if (event.target !== panel || !backdropPressed) return;

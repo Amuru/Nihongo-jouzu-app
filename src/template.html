@@ -51,12 +51,125 @@ img { max-width: 100%; }
   </header>
   <div class="scroll">
     <div class="h-body gut">
-      <div class="panel now">
-        <span class="eyebrow"><span aria-hidden="true">今日　/　</span><span data-t="today"></span></span>
-        <h2 id="nowTitle"></h2>
-        <p id="nowSub"></p>
-        <button class="btn btn-main" id="smartBtn" type="button" disabled data-t="start"></button>
-        <button type="button" id="tosya" aria-label="Тося"><img alt="" width="320" height="320" src="BUILD:TOSYA" data-happy="BUILD:HAPPY"></button>
+      <div class="daily-post">
+        <div class="post-scene">
+          <svg class="post-town" viewBox="0 0 360 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="postSun" x2="0" y2="1">
+                <stop stop-color="#ff624c"/><stop offset="1" stop-color="#ffcc75"/>
+              </linearGradient>
+              <linearGradient id="postBody" x2="1" y2=".1">
+                <stop stop-color="#bb241f"/><stop offset=".08" stop-color="#fa5033"/><stop offset=".23" stop-color="#ff6540"/><stop offset=".64" stop-color="#f7422b"/><stop offset=".94" stop-color="#c32527"/><stop offset="1" stop-color="#92152c"/>
+              </linearGradient>
+              <linearGradient id="postLip" x2="0" y2="1">
+                <stop stop-color="#ffab80"/><stop offset=".28" stop-color="#ff6440"/><stop offset=".72" stop-color="#ec3922"/><stop offset="1" stop-color="#9b1122"/>
+              </linearGradient>
+              <radialGradient id="postPaper"><stop stop-color="#fff7b8"/><stop offset=".6" stop-color="#ffb647"/><stop offset="1" stop-color="#ff5734"/></radialGradient>
+              <radialGradient id="postGlow"><stop stop-color="#ff9940" stop-opacity=".48"/><stop offset="1" stop-color="#ff6532" stop-opacity="0"/></radialGradient>
+              <g id="postLantern">
+                <circle r="26" fill="url(#postGlow)"/>
+                <path d="M0-24V16" stroke="#a77863" stroke-width="1.4"/>
+                <rect x="-5" y="-13" width="10" height="26" rx="1.5" fill="#844437"/>
+                <rect x="-9" y="-11" width="18" height="22" rx="8" fill="url(#postPaper)"/>
+                <path d="M-8-6Q0-5 8-6M-9-2Q0-1 9-2M-9 2Q0 3 9 2M-8 6Q0 7 8 6" stroke="#b93d26" opacity=".42" fill="none"/>
+                <path d="m-2 20 2-6 2 6z" fill="#ef603e"/>
+              </g>
+              <path id="postCloud" d="M4 12a4 4 0 0 1 0-8h15a11 11 0 0 1 19 0h13a4 4 0 0 1 0 8z"/>
+              <path id="postGlint" d="M0-7Q1-1 6 0 1 1 0 7-1 1-6 0-1-1 0-7Z"/>
+              <g id="postPine">
+                <path d="M0-31-8-16h4L-11-5h7L-15 5h30L4-5h7L4-16h4z"/>
+              </g>
+              <g id="postRoof">
+                <path fill="#e35339" d="M-15-3h30v13h-30z"/>
+                <path fill="#ffcb83" d="M-11 2h3v6h-3zm5 0h3v6h-3zm5 0h3v6h-3zm5 0h3v6h-3zm5 0h3v6H9z"/>
+                <path fill="#303a67" d="M-24-3q6 2 24-9Q18-1 24-3l-5 5h-38z"/>
+              </g>
+            </defs>
+            <circle class="post-sky" cx="180" cy="88" r="82"/>
+            <g class="post-day">
+              <circle cx="180" cy="88" r="74" fill="url(#postSun)"/>
+              <path fill="none" stroke="#68638d" stroke-width="1.5" stroke-linecap="round" d="M249 28q5 0 7 4 1-6 6-7M265 17q4 0 5 3 2-4 5-5"/>
+            </g>
+            <g class="post-night">
+              <circle cx="220" cy="38" r="27" fill="#ffe6ad"/>
+              <circle cx="219" cy="37" r="34" fill="none" stroke="#ffc896" opacity=".22"/>
+              <path fill="none" stroke="#9b7a76" d="M4 4q56 35 138 10M225 9q63 22 130-5"/>
+              <use href="#postLantern" x="48" y="46"/><use href="#postLantern" x="313" y="42"/>
+            </g>
+            <g class="post-clouds">
+              <use href="#postCloud" x="46" y="53"/><use href="#postCloud" transform="translate(245 40) scale(.73)"/>
+              <use href="#postCloud" transform="translate(101 43) scale(.6)"/>
+            </g>
+            <g fill="#ffb33e">
+              <use href="#postGlint" x="105" y="22"/><use href="#postGlint" x="297" y="64"/>
+              <use href="#postGlint" transform="translate(127 33) scale(.6)"/><use href="#postGlint" transform="translate(286 28) scale(.6)"/>
+            </g>
+            <path class="post-mountain" d="M157 124Q225 90 250 51h15q32 49 78 74Z"/>
+            <path fill="#fff5e6" d="M230 73q13-12 20-22h15l16 20-16-7-2 8-8-9-10 8 2-7z"/>
+            <path fill="#544e87" opacity=".33" d="m255 63 8 9 2-8 16 7q30 42 62 54h-95z"/>
+            <path class="post-hills" d="M5 128q64-45 111-38t73 27q64-37 160 14l-30 12H40z"/>
+            <g transform="translate(94 58)">
+              <path d="M0-24V0" stroke="#353759" stroke-width="2"/><path d="M-3-18h6m-7 3h8" stroke="#ef8049" stroke-width="2"/>
+              <use href="#postRoof" transform="scale(.78)"/><use href="#postRoof" y="13"/><use href="#postRoof" transform="translate(0 29) scale(1.2)"/>
+            </g>
+            <g class="post-trees">
+              <use href="#postPine" x="20" y="128"/><use href="#postPine" transform="translate(122 121) scale(1.2 1.55)"/>
+              <use href="#postPine" x="235" y="114"/><use href="#postPine" transform="translate(337 122) scale(1 1.35)"/>
+              <path d="M13 132q35-24 102-22t82 15q69-19 152 6-55 16-158 18T13 132Z"/>
+            </g>
+            <path class="post-ground" d="M18 147q58-13 114-15 107-5 208 13-26 17-146 21T18 147Z"/>
+            <ellipse fill="#392148" opacity=".18" cx="182" cy="164" rx="68" ry="8"/>
+            <g fill="#ff8259">
+              <path d="M110 143q-2-13 10-14l7 7q1-8 8-8 6 1 5 12zm111-1q-3-14 6-16 4-1 7 6 12-4 17 8Z"/>
+              <path d="M57 153q14-7 18 1-7 3-18-1m239-4q-2-11 9-12 1 7-9 12z"/>
+            </g>
+            <!-- Enamelled pillar box. Tosya's paws sit on the raised lip. -->
+            <path fill="url(#postBody)" d="M139 102h82v58q0 7-41 7t-41-7z"/>
+            <path fill="#862034" d="M139 154q41 7 82 0v6q0 7-41 7t-41-7z"/>
+            <path fill="url(#postLip)" d="M137 154q43 7 86 0v5q0 6-43 6t-43-6z"/>
+            <path fill="#8a1925" opacity=".55" d="M139 103h82v10q-42 4-82-1z"/>
+            <rect x="133" y="99" width="94" height="11" rx="5" fill="url(#postLip)"/>
+            <path d="M138 101h84M144 115v25" stroke="#ffb994" stroke-linecap="round" stroke-width="2" opacity=".63"/>
+            <rect x="150" y="116" width="60" height="12" rx="4" fill="#75222c" stroke="#ff9070"/>
+            <rect x="153" y="118" width="54" height="6" rx="2" fill="#321f32"/>
+            <path fill="url(#postLip)" d="M148 118q1-5 8-5h48q7 0 8 5z"/>
+            <path fill="#fff3da" d="M169 133h22v4h-22zm0 7h22v4h-9v10h-4v-10h-9z"/>
+            <circle cx="152" cy="145" r="1.7" fill="#ffc291"/><circle cx="208" cy="145" r="1.7" fill="#ffc291"/>
+          </svg>
+          <button type="button" id="postSign" class="post-shortcut" disabled>
+            <svg viewBox="0 0 100 72" aria-hidden="true">
+              <rect x="45" y="46" width="10" height="39" rx="2" fill="#7c3d28"/>
+              <rect x="45" y="46" width="7" height="39" rx="2" fill="#ba7240"/>
+              <rect y="4" width="100" height="68" rx="10" fill="#7c3d28"/>
+              <rect y="1" width="100" height="67" rx="10" fill="#fcb765"/>
+              <rect x="3" y="3" width="94" height="61" rx="8" fill="#ffda92" stroke="#ffeabc" stroke-width="2"/>
+              <path fill="none" stroke="#e9a45a" stroke-width="1.5" stroke-linecap="round" opacity=".62" d="M6 17q13-4 28-2m-9 6-19 1m70 13q8-3 18-1M8 56q12 1 18 4m-1-2 17 1m24-36q10-5 28-2m-6 4 6 1"/>
+              <g fill="#9b5737" stroke="#f7b864" stroke-width="2"><circle cx="11" cy="11" r="3"/><circle cx="89" cy="11" r="3"/></g>
+            </svg>
+            <b></b><span></span>
+          </button>
+          <button type="button" id="tosya" data-t-aria="petTosya" aria-pressed="false">
+            <img alt="" width="320" height="320" src="BUILD:TOSYA" data-happy="BUILD:HAPPY">
+            <img alt="" class="post-happy" width="320" height="320">
+            <svg class="post-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ed354f" stroke="#fff3e8" stroke-width="1.6" d="M12 21C9 18 2 13 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5-7 10-10 13Z"/></svg>
+          </button>
+          <button type="button" id="postCards" class="post-shortcut" disabled>
+            <svg viewBox="0 0 100 72" aria-hidden="true">
+              <rect class="post-rear" x="5" y="-5" width="96" height="65" rx="8" fill="#493c98" stroke="#33236c" stroke-width="2"/>
+              <rect class="post-mid" x="2" y="-2" width="96" height="65" rx="8" fill="#aaacff" stroke="#7673d9" stroke-width="2"/>
+              <rect y="4" width="100" height="68" rx="9" fill="#d5c5b2"/>
+              <rect width="100" height="68" rx="9" fill="#fffdf5" stroke="#f0dcca" stroke-width="1.5"/>
+              <path d="M9 7h82M9 61h82" stroke-width="3" stroke-dasharray="7 8" stroke="#ec6545"/>
+              <path d="M16.5 7h69M16.5 61h69" stroke-width="3" stroke-dasharray="7 8" stroke="#6576be"/>
+              <g fill="none" stroke="#dd674c" opacity=".75" transform="translate(82 23) rotate(-20)">
+                <circle r="9"/><circle r="7"/><path d="M-4-3h8m-8 3h8M0 0v5" stroke-width="1.8"/>
+              </g>
+            </svg>
+            <b></b><span></span>
+          </button>
+        </div>
+        <h2 class="post-summary"><span id="nowTitle" data-t="today"></span> <span id="nowSub"></span></h2>
+        <button class="btn btn-main" id="smartBtn" type="button" disabled data-t="homePractice"></button>
       </div>
       <button class="btn mist" id="mistBtn" type="button" hidden>
         <span class="ico">誤</span>
@@ -131,22 +244,44 @@ img { max-width: 100%; }
   <div class="scroll" id="profileContent">
     <div class="h-body gut" id="profileOverview" hidden>
       <div id="profileCard">
-        <svg class="profile-landscape" viewBox="0 0 360 114" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <circle cx="298" cy="43" r="24" fill="#ff906f" opacity=".8"/>
-          <path fill="currentColor" opacity=".38" d="M176 93Q232 78 261 41L278 40Q304 69 360 86V114H176Z"/>
-          <path fill="currentColor" opacity=".32" d="M278 40Q304 69 360 86V98L300 78 278 60 286 73 270 57Z"/>
-          <path fill="#fff" opacity=".92" d="M245 58 261 41 278 40 295 56 280 51 281 57 272 50 267 55 265 50 253 59 255 53Z"/>
-          <path fill="currentColor" opacity=".35" d="M0 50Q28 52 73 77T174 99L225 93Q277 88 311 76T360 65V114H0Z"/>
-          <path fill="currentColor" opacity=".46" d="M0 79Q42 67 90 89T205 107Q311 100 360 77V114H0Z"/>
-          <g fill="currentColor" opacity=".85">
-            <path d="M29 40Q54 44 79 40L77 44Q53 48 31 44ZM33 50H75V53H33ZM40 45H44L42 78H37ZM64 45H68L71 81H66ZM52 45H56V52H52Z"/>
-            <path d="M86 34q5-1 8 2 3-5 10-5-7 2-9 8-4-4-9-5M101 22q4-1 7 1 3-4 8-3-5 1-7 6-4-3-8-4"/>
+        <svg class="profile-landscape" viewBox="0 0 520 118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="postcardSky" x2="0" y2="1">
+              <stop stop-color="currentColor" stop-opacity=".19"/>
+              <stop offset=".68" stop-color="#ffcea0" stop-opacity=".44"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="postcardSun" x2="0" y2="1">
+              <stop stop-color="#ff5a45"/><stop offset="1" stop-color="#ffad61"/>
+            </linearGradient>
+            <path id="postcardPine" d="M0 0-5 10H-3L-8 18H-5L-11 26H11L5 18H8L3 10H5Z"/>
+          </defs>
+          <path fill="url(#postcardSky)" d="M0 0h520v118H0z"/>
+          <circle cx="171" cy="41" r="32" fill="#ffd499" opacity=".24"/>
+          <circle cx="171" cy="41" r="24" fill="url(#postcardSun)"/>
+          <g stroke="#fff6e6" stroke-linecap="round" opacity=".8" stroke-width="3">
+            <path d="M45 28h31m6 0h5m9 10h55m-38-5h13m61 9h24m86-10h26m-11-5h11m68 11h44m-16-6h38m-10 6h10"/>
           </g>
-          <path stroke="white" opacity=".5" stroke-width="2.6" stroke-linecap="round" d="M22 28h36M47 22h23M301 45h37M324 39h21"/>
+          <path fill="currentColor" opacity=".74" d="M250 80Q293 76 342 33L359 33Q399 68 460 80Z"/>
+          <path fill="currentColor" d="M353 34Q385 69 441 80H396L363 54L366 63L353 48Z"/>
+          <path fill="#fffaf4" d="M318 52Q332 43 342 33L359 33Q370 44 386 53L361 45L366 55L352 43L347 49L344 44L331 51L335 45Z"/>
+          <g fill="currentColor">
+            <path opacity=".26" d="M0 55Q49 30 90 47T160 63Q190 47 232 65T325 81H0ZM354 82Q392 46 452 55L520 26V82Z"/>
+            <path opacity=".48" d="M0 46Q72 56 131 72Q174 88 200 72T307 75Q319 64 359 70Q374 72 390 65Q469 41 520 51V82H0Z"/>
+            <path opacity=".26" d="M0 81H520V118H0Z"/>
+            <path d="M86 82Q118 71 137 76Q149 71 168 77Q196 77 205 83H0V56L25 61L46 56L71 71ZM370 83Q383 76 398 78L421 71L453 69L479 50L520 41V83Z"/>
+            <use href="#postcardPine" x="80" y="53"/><use href="#postcardPine" x="94" y="59"/>
+            <use href="#postcardPine" x="128" y="53"/><use href="#postcardPine" x="136" y="60"/>
+            <use href="#postcardPine" x="399" y="55"/><use href="#postcardPine" x="412" y="50"/>
+            <path d="M197 26q6 0 9 3 3-6 10-6-7 3-9 10-5-6-10-7M315 18q4-1 7 1 3-5 9-4-6 2-8 7-5-4-8-4"/>
+          </g>
+          <path fill="#b6362c" d="M145 41Q171 46 197 41L194 46L187 47L190 79H184L182 47H160L158 79H152L155 47L148 46ZM149 53H193V56H149ZM169 45H173V54H169Z"/>
+          <path fill="#302843" d="M143 39Q171 44 199 39L197 43Q171 48 145 43ZM151 75H159V80H151ZM183 75H191V80H183Z"/>
+          <path stroke="#fff5dc" stroke-linecap="round" stroke-width="2" opacity=".85" d="M52 89h61m14 0h9m-45 6h28m49-8h19m-36 5h43m-26 5h12m27-10h7m97 6h31m-14-7h55m-21 11h39m-11-10h15m21 7h29m21-5h33"/>
         </svg>
         <div class="profile-identity" id="identity" hidden>
           <div class="avatar-anchor">
-            <button id="avatar" type="button" aria-controls="avatarPalette" aria-expanded="false" data-t-aria="profileColors"><img src="BUILD:AVATAR" width="80" height="80" alt=""></button>
+            <button id="avatar" type="button" aria-controls="avatarPalette" aria-expanded="false" data-t-aria="profileColors"><img width="80" height="80" draggable="false" alt=""></button>
             <div id="avatarPalette" hidden>
               <fieldset><legend data-t="cardBackground"></legend><div id="cardSwatches"></div></fieldset>
               <fieldset><legend data-t="avatarBackground"></legend><div id="avatarSwatches"></div></fieldset>
@@ -317,26 +452,43 @@ THE SOFTWARE.
 </div>
 
 <dialog class="auth-dialog compact-dialog" id="kanjiIntro" aria-labelledby="introHeading">
-  <h2 id="introHeading"></h2>
-  <button type="button" id="flashcard" aria-pressed="false" autofocus>
-    <span id="flashcardBody">
-      <span class="flash-face flash-front">
-        <span class="flash-top"><span id="flashLesson"></span><span id="flashMeter"></span></span>
-        <span id="introSign" class="jp" lang="ja"></span>
-        <span id="flipLabel" class="flash-bottom" data-t="kanjiFlip"></span>
-      </span>
-      <span class="flash-face flash-back">
-        <span class="flash-top" data-t="kanjiTranslation"></span>
-        <span id="introMeaning"></span>
-        <span class="flash-bottom" data-t="kanjiFlip"></span>
-      </span>
-    </span>
-  </button>
-  <dl>
-    <div class="reading-row"><dt data-t="introReadings"></dt><dd id="introReadings" class="jp" lang="ja"></dd></div>
-    <div class="reading-row"><dt data-t="introWord"></dt><dd id="introExample"></dd></div>
-  </dl>
-  <button class="btn btn-main" id="introStart" type="button"></button>
+  <h2 id="introHeading"><span data-t="kanjiCatalog"></span><span id="flashLesson"></span></h2>
+  <div class="charm-stage" id="charmStage">
+    <div id="charmRail">
+      <span id="charmLeft" class="charm-side" aria-hidden="true"></span>
+      <button type="button" id="flashcard" aria-pressed="false" autofocus>
+        <span id="flashcardBody">
+          <span class="flash-face flash-front"><span id="introSign" lang="ja"></span></span>
+          <span class="flash-face flash-back"><span id="introMeaning"></span></span>
+        </span>
+        <span id="flipLabel" data-t="kanjiFlip"></span>
+      </button>
+      <span id="charmRight" class="charm-side" aria-hidden="true"></span>
+    </div>
+    <span id="charmSeal" hidden aria-hidden="true"></span>
+  </div>
+  <div id="charmStudy">
+    <div id="introExample"></div>
+    <div id="charmProgress">
+      <button type="button" id="charmPrev" class="icon-btn" data-t-aria="prevKanji">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div id="flashMeter"></div>
+      <button type="button" id="charmNext" class="icon-btn" data-t-aria="nextKanji">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="charmTest" hidden>
+    <strong class="jp" id="testWord" lang="ja"></strong>
+    <span id="testPrompt" role="status"></span>
+    <div id="testChoices"></div>
+  </div>
+  <div class="charm-actions">
+    <button type="button" id="charmQuiz" class="btn"></button>
+    <button class="btn btn-main" id="introStart" type="button"></button>
+  </div>
+  <span id="charmState" role="status"></span>
 </dialog>
 
 <dialog class="auth-dialog compact-dialog" id="lessonSettingsDialog">
@@ -392,6 +544,7 @@ THE SOFTWARE.
   <p id="medalDescription"></p>
 </dialog>
 
+<!-- BUILD:OMAMORI -->
 <!-- BUILD:SCRIPTS -->
 </body>
 </html>

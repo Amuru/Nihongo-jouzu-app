@@ -17,8 +17,8 @@ function next() {
   if (activeLesson.i >= activeLesson.queue.length) return finish(true);
   renderQuestion();
 }
-act.onclick = () => {
-  if (activeLesson.action === 'check') check();
+act.onclick = (event) => {
+  if (activeLesson.action === 'check') check(event);
   else if (activeLesson.action === 'next') next();
 };
 $('quitBtn').onclick = () =>

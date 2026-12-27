@@ -17,6 +17,7 @@
   gap: 10px;
 }
 .d-lesson {
+  min-height: var(--tap-size);
   --lift: 2px;
   padding: 8px 12px;
   font-size: 14px;
@@ -62,6 +63,7 @@
   font-size: 13px;
   color: var(--muted);
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 .filters button small {

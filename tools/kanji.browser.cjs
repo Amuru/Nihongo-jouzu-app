@@ -33,6 +33,36 @@ const assert = require('node:assert/strict');
       window.__tango.state().passed['kanji:山:1'] = '2026-01-01';
     });
     await page.tap('[data-tab=kanjiCatalog]');
+    const visited = await page.evaluate(() => {
+      const byId = (id) => document.getElementById(id);
+      const seen = [];
+      for (const group of document.querySelectorAll('#kanjiGroups .kanji-group')) {
+        const tiles = group.querySelectorAll('.kanji-tile');
+        tiles[0].click();
+        for (const tile of tiles) {
+          const symbol = tile.firstChild.textContent;
+          if (byId('flashcard').dataset.symbol !== symbol) throw Error('Wrong omamori ' + symbol);
+          const glyph = document.querySelector('.flash-front svg');
+          if (!glyph || !byId('introMeaning').textContent || !byId('introReadings').textContent)
+            throw Error('Missing info ' + symbol);
+          for (const part of glyph.querySelectorAll('use'))
+            if (!byId(part.getAttribute('href').slice(1))) throw Error('Missing art ' + symbol);
+          const reading = document.querySelector('#introExample > .jp span').textContent;
+          byId('charmQuiz').click();
+          const answers = Array.from(byId('testChoices').children, (b) => b.textContent);
+          if (new Set(answers).size !== 3 || !answers.includes(reading))
+            throw Error('Bad readings ' + symbol);
+          byId('charmQuiz').click();
+          byId('charmNext').click();
+          seen.push(symbol);
+        }
+        if (byId('flashcard').dataset.symbol !== tiles[0].firstChild.textContent)
+          throw Error('Crossed lesson boundary');
+        byId('introClose').click();
+      }
+      return seen;
+    });
+    assert.equal(new Set(visited).size, 43);
     const tile = page.locator('#kanjiCatalog .kanji-tile').filter({ hasText: '人' });
     await tile.tap();
     const card = page.locator('#flashcard');
@@ -44,6 +74,21 @@ const assert = require('node:assert/strict');
     await page.mouse.move(rect.x + rect.width - 20, rect.y + 50, { steps: 10 });
     await page.mouse.up();
     assert.equal(await card.getAttribute('aria-pressed'), 'false');
+    assert.equal(await card.getAttribute('data-symbol'), '本');
+    await page.tap('#charmNext');
+    assert.equal(await card.getAttribute('data-symbol'), '人');
+    const reading = await page.locator('#introExample > .jp span').textContent();
+    const before = await page.evaluate(() => JSON.stringify(window.__tango.state()));
+    await page.tap('#charmQuiz');
+    const choices = page.locator('#testChoices button');
+    const options = await choices.allTextContents();
+    assert.equal(new Set(options).size, 3);
+    await choices.nth(options.findIndex((s) => s !== reading)).tap();
+    assert.equal(await page.locator('#testChoices [data-answer=wrong]').count(), 1);
+    await choices.nth(options.indexOf(reading)).tap();
+    assert.ok(await page.isVisible('#charmSeal'));
+    assert.equal(await page.locator('#testChoices :disabled').count(), 3);
+    assert.equal(await page.evaluate(() => JSON.stringify(window.__tango.state())), before);
     await page.tap('#introStart');
     const cdp = await page.context().newCDPSession(page);
     const touch = (type, point) =>
@@ -141,6 +186,7 @@ const assert = require('node:assert/strict');
         passed: state().passed,
       };
     });
+    assert.equal(await page.getAttribute('#result [role=meter]', 'aria-valuenow'), '1');
     assert.equal(result.right, 15);
     assert.equal(result.hearts, 5);
     assert.ok(result.xp > 0 && result.days === 1 && result.passed['kanji:人:1']);
@@ -148,7 +194,7 @@ const assert = require('node:assert/strict');
     await page.locator('#rDetails').click();
     await page.locator('#streakGo').click();
     await tile.click();
-    assert.equal(await page.locator('#flashMeter .done').count(), 1);
+    assert.equal(await page.getAttribute('#flashMeter', 'aria-valuenow'), '1');
     await page.locator('#introStart').click();
     assert.equal(await page.evaluate(() => window.__tango.L.kanji.stage), 2);
     assert.deepEqual(errors, []);

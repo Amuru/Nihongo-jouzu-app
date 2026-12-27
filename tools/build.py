@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 DATA = ('data.js', 'words-en.js', 'examples.js', 'i18n.js', 'backup.js',
         'kanji-strokes.js', 'kanji.js')
-IMAGES = {'AVATAR': 'avatar.png', 'TOSYA': 'tosya.png', 'HAPPY': 'tosya-happy.png'}
+IMAGES = {'TOSYA': 'tosya.png', 'HAPPY': 'tosya-happy.png'}
 
 
 def read(name):
@@ -62,6 +62,7 @@ def build():
     page = read('template.html')
     replacements = {
         '/* BUILD:INTERFACE */': bundle('src/styles/main.css'),
+        '<!-- BUILD:OMAMORI -->': read('omamori.svg'),
         '<!-- BUILD:SCRIPTS -->': scripts(),
     }
     for key, name in IMAGES.items():

@@ -2,6 +2,41 @@ import { $, el } from '../ui/dom.js';
 import { account } from '../core/session.js';
 import { storage } from '../core/storage.js';
 import { t } from '../core/locale.js';
+import { regularCat } from '../ui/mascot.js';
+import { calm } from '../ui/motion.js';
+
+const portrait = $('avatar').querySelector('img');
+portrait.src = regularCat;
+
+function bindPostcard(card) {
+  let frame, point;
+  function settle() {
+    cancelAnimationFrame(frame);
+    frame = point = null;
+    card.style.transform = portrait.style.transform = '';
+  }
+  function tilt() {
+    frame = null;
+    const bounds = card.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return settle();
+    const x = (point.clientX - bounds.left) / bounds.width - 0.5;
+    const y = (point.clientY - bounds.top) / bounds.height - 0.5;
+    if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) return settle();
+    card.style.transform = `perspective(880px) rotateX(${-y * 5}deg) rotateY(${x * 5}deg)`;
+    portrait.style.transform = `translate(${x * 8}px, ${y * 6}px)`;
+  }
+  function track(event) {
+    if (!event.isPrimary || calm() || !$('avatarPalette').hidden || event.target.closest('button'))
+      return settle();
+    point = event;
+    frame ??= requestAnimationFrame(tilt);
+  }
+  for (const type of ['pointerdown', 'pointermove'])
+    card.addEventListener(type, track, { passive: true });
+  for (const type of ['pointercancel', 'pointerleave', 'pointerup', 'focusin'])
+    card.addEventListener(type, settle);
+}
+bindPostcard($('profileCard'));
 
 // Each pastel has a stronger companion for drawing the XP line on a light surface.
 const avatarColors = {

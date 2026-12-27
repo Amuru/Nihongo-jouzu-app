@@ -10,9 +10,9 @@ Use the theme variables in `src/styles/base.css` and shared rules in `src/styles
 
 | Role | Token | Light | Dark |
 | --- | --- | --- | --- |
-| Page | `--bg` | #ffffff | #14172a |
-| Main text | `--ink` | #1d2238 | #eef0f8 |
-| Selection and action | `--accent` | #4655d4 | #7d89f0 |
+| Page | `--bg` | #ffffff | #15161f |
+| Main text | `--ink` | #1d2238 | #f3f3fa |
+| Selection and action | `--accent` | #4655d4 | #97a1ff |
 
 - Pair action fills with `--accent-ink`. Use `--paper` for quiet surfaces and `--quiet` for supporting text. Check actual composited contrast over glass in each theme.
 - Use `--font-ui` (Nunito) for controls and `--font-jp` (M PLUS Rounded 1c) for Japanese. Mark Japanese samples with `lang="ja"`. Translate visible and accessible labels in Russian, English and Japanese through `src/i18n.js`.
@@ -21,15 +21,16 @@ Use the theme variables in `src/styles/base.css` and shared rules in `src/styles
 
 ## Components and feedback
 
-- Reuse `kanjiGrid(group)` in both the catalog and the unit. Use five columns, 16 px tile corners and 8 px gaps. At 350 px or below use 14 px corners and 6 px gaps. Show six progress segments, a check for mastery and an accessible count. Open the same flashcard for a new session, continuation or review.
-- Keep the flip target stationary while the faces turn. Support tap, drag and keyboard. Give dialogs an accessible title, move focus inside, close on Escape and return focus to the trigger.
+- The postbox on Home shows today's study queue. Tosya responds to taps. The wooden sign opens due reviews or the current unit. The postcards start new words or open the dictionary. Keep the main practice button below the scene. Use the same sunrise and evening palette across the scene and profile.
+- Reuse `kanjiGrid(group)` in both the catalog and the unit. Use five columns, 16 px tile corners and 8 px gaps. At 350 px or below use 14 px corners and 6 px gaps. Show one continuous progress bar with a check for mastery and an accessible count. Calculate the fill from completed sessions divided by the course target. Share the same omamori artwork across the carousel, lesson result and profile collection.
+- Keep the flip target stationary while the faces turn. Tap or press Space to flip. Swipe or use arrow keys to browse the current unit. A mini-test offers a reading check with retries. Only completed lessons count toward mastery, streaks and XP. Give dialogs an accessible title, move focus inside, close on Escape and return focus to the trigger.
 - Keep lesson content stationary when feedback appears. Leave 12 px above Check. Show feedback beside the next action in the same row and let long corrections scroll separately. Only handwriting reserves a separate row for stroke guidance. Animate progress using scale from the left. Never rely on color alone for success or error.
 - Place four 48 px tall icon buttons directly on the page background. Give only the current tab a flat pill, a filled or heavier icon and `aria-current="page"`. Localize each title and accessible name. Preview the selection while dragging and commit on release.
 - Use Moerat’s `GlassSegmented` in radio mode for language and theme (`aria-checked`) and in tabs mode for lesson sections (`aria-selected`). Use the shared `GlassSwitch` rows in profile and lesson settings. Keep the solid fallback and click targets. Avoid separate glass layers over dense text.
 - Open profile settings in a native dialog. Scale the inner panel from the gear’s center unless motion is reduced. Move each popup’s surface and labels together. Use static highlights and visible edges in dark mode. Keep the profile scroll position and restore focus on close. Use `GlassSelect` for the source lesson and `GlassMenu` for backup and reset. Mount both popups inside the dialog. Render settings as solid DOM controls outside `GlassScene`. Limit capture to `#studyViews`, use the flat navigation drag handler for preference segments and pause guest motion under the dialog.
 - Use `--motion-quick` (150 ms) for state changes and `--motion-enter` (250 ms) with `--motion-out` and `--motion-step` (8 px) for short entrances. Prefer opacity and transforms. In reduced motion, show the final state directly.
 
-- The guest profile fills the available viewport above the tabs. Keep the seigaiha background full bleed, the parcel hit area stationary and the auth actions reachable on short screens. Guests and signed-in learners use the same gear in the upper right to open preferences. Keep activity and achievements with the identity card. Use static artwork behind the avatar. Keep the open palette and its card above the XP chart. Show seven local calendar days and their combined XP. Build the 20-week grid only on demand. Put sync and sign-out inside settings. Decode both faces before blending Tosya’s expressions. Use the shared turntable for drag, tap and keyboard input. Respect reduced motion and suspend ambient effects when hidden.
+- The guest profile fills the available viewport above the tabs. Keep the seigaiha background full bleed, the parcel hit area stationary and the auth actions reachable on short screens. Guests and signed-in learners use the same gear in the upper right to open preferences. Keep activity and achievements with the identity card. Use a layered landscape behind the avatar with a small optional tilt. Stamp active days and preview the first five earned omamori before expanding the collection. Keep the open palette and its card above the XP chart. Show seven local calendar days and their combined XP. Build the 20-week grid only on demand. Put sync and sign-out inside settings. Decode both faces before blending Tosya’s expressions. Use the shared turntable for drag, tap and keyboard input. Respect reduced motion and suspend ambient effects when hidden.
 
 ## Verification
 
@@ -41,7 +42,7 @@ After rebuilding, run the relevant checks with Chrome and `playwright-core` avai
 | `node tools/guest.browser.cjs` | Guest profile, spinning parcel, settings, registration and login entry |
 | `npm run perf:settings` | Settings and submenu timings, background work and canvas count |
 | `node tools/glass.browser.cjs` | Responsive layout, drag and fallback controls |
-| `node tools/kanji.browser.cjs` | Handwriting flow |
+| `node tools/kanji.browser.cjs` | Swipe, flip, mini-test, handwriting and progress |
 | `node tools/lessons.browser.cjs` | Course traversal, retry and completion |
 
 For loading regressions, set `DEBUG_LAYOUT` to an existing temporary directory to save startup frames and log shift sources. The test sums unexpected layout shifts during its run. This diagnostic differs from field CLS. Review the affected UI in light and dark themes, including long labels, empty content and a returning learner.

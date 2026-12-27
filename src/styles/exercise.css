@@ -10,6 +10,7 @@
   border-radius: 50%;
 }
 .l-top .icon-btn svg {
+  color: var(--ink);
   width: 21px;
   height: 21px;
 }
@@ -46,10 +47,10 @@
 }
 
 .l-top .prog {
-  height: 10px;
+  height: 8px;
 }
 .prog i:not(.on-fire) {
-  background: linear-gradient(95deg, var(--good), color-mix(in srgb, var(--good) 64%, #4fded1));
+  background: linear-gradient(95deg, color-mix(in srgb, var(--accent) 78%, var(--ink)), var(--accent));
   box-shadow: none;
 }
 .l-sub {
@@ -174,7 +175,7 @@
   background: var(--soft);
   transform: none;
 }
-.opt[aria-pressed='true'] .n {
+.opt[aria-pressed='true']:not(.ok, .bad) .n {
   background: var(--accent);
   color: var(--accent-ink);
 }
@@ -238,7 +239,9 @@
   min-width: 0;
   height: 100%;
   padding-block: 6px;
+  scrollbar-width: thin;
   overflow-y: auto;
+  mask-image: linear-gradient(transparent, black 6px, black calc(100% - 6px), transparent);
   overscroll-behavior: contain;
 }
 .l-feedback .msg {
@@ -301,14 +304,13 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .l-foot:is(.ok, .bad) {
-    animation: feedback-enter var(--motion-enter) var(--motion-out) both;
+  .l-foot.bad {
+    animation: feedback-enter var(--motion-quick) var(--motion-out);
   }
 }
 @keyframes feedback-enter {
   from {
-    transform: translateY(var(--motion-step));
-    opacity: 0;
+    transform: translateY(4px);
   }
 }
 
@@ -333,20 +335,20 @@
   border-radius: 24px 24px 0 0;
 }
 .l-foot.ok #act {
-  background: color-mix(in srgb, var(--good) 77%, var(--ink));
+  background: color-mix(in srgb, var(--good) 68%, var(--ink));
   box-shadow: var(--glint);
 }
 .l-foot.bad #act {
-  background: color-mix(in srgb, var(--bad) 80%, var(--ink));
+  background: color-mix(in srgb, var(--bad) 75%, var(--ink));
   box-shadow: var(--glint);
 }
 .l-foot .msg b {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.2;
   letter-spacing: -0.25px;
 }
 .l-foot .msg span {
-  line-height: 1.28;
+  line-height: 1.22;
   text-wrap: pretty;
 }
 .l-foot.ok .msg > span {
@@ -410,32 +412,30 @@ dialog,
       color 0.15s,
       transform 0.15s var(--ease-out);
   }
-  .q > .opts .opt {
-    animation: option-in 0.21s var(--ease-out) backwards;
+  .q > .intro,
+  .q > .dialogue-line {
+    animation: none;
   }
-  .q > .opts .opt:nth-child(2) {
-    animation-delay: 24ms;
+  .q .btn:is(.opt, .pair, .tile):enabled:active,
+  #act:enabled:active {
+    transform: scale(0.968);
+    transition-duration: 75ms;
   }
-  .q > .opts .opt:nth-child(3) {
-    animation-delay: 42ms;
-  }
-  .q > .opts .opt:nth-child(4) {
-    animation-delay: 58ms;
-  }
-  .q > .opts .opt.bad {
-    animation: shake 0.3s;
+  .q .line .tile {
+    animation: place-tile 190ms var(--motion-out);
   }
   .q > .opts .opt[aria-pressed='true']:not(.bad, .ok)::after {
-    animation: dot-in 0.22s var(--ease-out);
+    animation: dot-in 220ms var(--motion-out);
   }
-  .l-foot.bad .msg {
-    animation: reward-rise 0.22s var(--ease-out);
+  .q > .opts.two .opt[aria-pressed='true']:not(.bad, .ok) .t,
+  .q .pair[aria-pressed='true'] {
+    animation: answer-settle 210ms var(--motion-out);
   }
 }
-@keyframes option-in {
+@keyframes place-tile {
   from {
-    transform: translateY(7px);
-    opacity: 0.3;
+    transform: translateY(var(--motion-step)) scale(0.94);
+    opacity: 0.5;
   }
 }
 @keyframes dot-in {
@@ -504,7 +504,6 @@ dialog,
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
-  .now::before,
   .personal::before,
   .q > .intro::before,
   .finish-hero::before {

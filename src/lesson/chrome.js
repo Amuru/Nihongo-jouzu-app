@@ -8,6 +8,12 @@ const qEl = $('q'),
   foot = $('foot'),
   msg = $('msg'),
   act = $('act');
+function sample(tag, className, text) {
+  const node = el(tag, className, text);
+  node.lang = 'ja';
+  return node;
+}
+
 function head() {
   // every task is answered right exactly once (a miss is repeated), so the bar never moves back
   const progress = $('prog');
@@ -27,6 +33,7 @@ function head() {
   $('combo').textContent = activeLesson.combo >= 3 ? t('combo', activeLesson.combo) : '';
 }
 function setFoot(kind, title, sub, label, action) {
+  if (kind !== 'bad') $('hearts').classList.remove('hit');
   foot.className = 'l-foot' + (kind ? ' ' + kind : '');
   msg.innerHTML = '';
   msg.parentElement.scrollTop = 0;
@@ -37,16 +44,34 @@ function setFoot(kind, title, sub, label, action) {
   activeLesson.action = action;
   act.disabled = action === 'check';
 }
+// Capture the contact point before Check becomes Continue and changes size.
+function answerOrigin(event) {
+  if (calm()) return;
+  const box = foot.getBoundingClientRect();
+  const contact = event && (event.detail || event.pointerType);
+  const x = contact ? event.clientX : box.left + box.width / 2;
+  const y = contact ? event.clientY : box.top + box.height / 2;
+  foot.style.setProperty('--answer-x', x - box.left + 'px');
+  foot.style.setProperty('--answer-y', Math.max(0, y - box.top) + 'px');
+  return { x, y };
+}
 let questionEntrance;
-function animateQuestionEntrance(first) {
+function animateQuestionEntrance(first, writing) {
   questionEntrance?.cancel();
   if (calm()) return;
   questionEntrance = qEl.animate(
     [
-      { opacity: first ? 0.76 : 0.91, transform: first ? 'translateY(5px)' : 'translateX(9px)' },
+      {
+        opacity: writing ? 0.62 : 0.4,
+        transform: writing
+          ? 'none'
+          : first
+            ? 'translateY(8px) scale(.98)'
+            : 'translateX(12px) scale(.986)',
+      },
       { opacity: 1, transform: 'none' },
     ],
-    { duration: first ? 190 : 155, easing: 'cubic-bezier(.2,.8,.25,1)' }
+    { duration: writing ? 150 : first ? 250 : 210, easing: 'cubic-bezier(.22,1,.36,1)' }
   );
 }
 $('nativeAppSettings').hidden = !window.webkit?.messageHandlers?.nihongoUI;
@@ -62,4 +87,4 @@ $('lessonSettings').onclick = () => {
 };
 $('lessonSettingsClose').onclick = () => $('lessonSettingsDialog').close();
 
-export { setFoot, qEl, act, head, animateQuestionEntrance };
+export { setFoot, qEl, act, head, animateQuestionEntrance, answerOrigin, sample };

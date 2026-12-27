@@ -1,5 +1,8 @@
-#profile .history {
+#milestones {
+  --stamp: color-mix(in srgb, #e84a39 70%, var(--ink));
   --plot: color-mix(in srgb, var(--profile-tint) var(--chart-tint, 0%), var(--profile-accent));
+}
+#profile .history {
   padding: 16px 16px 8px;
   gap: 8px;
   border-radius: 22px;
@@ -21,7 +24,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   color: var(--plot);
-  min-height: 92px;
+  min-height: 100px;
   margin: 4px -8px 0;
 }
 .xp-week svg {
@@ -32,7 +35,7 @@
   pointer-events: none;
 }
 .xp-week.empty {
-  min-height: 48px;
+  min-height: 56px;
 }
 .xp-day {
   position: relative;
@@ -66,6 +69,30 @@
 }
 .xp-day.studied::before {
   background: var(--plot);
+}
+.xp-day > span {
+  display: grid;
+  place-items: center;
+  width: min(34px, 88%);
+  height: 28px;
+  border-radius: 7px;
+}
+.xp-day.studied > span {
+  transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  background: color-mix(in srgb, var(--stamp) 5%, transparent);
+  color: var(--stamp);
+  font-weight: 800;
+}
+.xp-day.studied:nth-of-type(even) > span {
+  transform: rotate(4deg);
+}
+.xp-day.studied[aria-pressed='true'] > span {
+  background: var(--stamp);
+  box-shadow:
+    inset 0 0 0 1px var(--stamp),
+    inset 0 0 0 2px color-mix(in srgb, var(--surface) 60%, transparent);
+  color: var(--bg);
 }
 .xp-day[aria-pressed='true'] {
   color: var(--plot);
@@ -108,11 +135,45 @@
 #activityCalendar {
   margin: 0 0 12px;
 }
+#activityCalendar .day[data-level='1'] {
+  background: color-mix(in srgb, var(--stamp) 24%, var(--surface));
+}
+#activityCalendar .day[data-level='2'] {
+  background: color-mix(in srgb, var(--stamp) 45%, var(--surface));
+}
+#activityCalendar .day[data-level='3'] {
+  background: color-mix(in srgb, var(--stamp) 68%, var(--surface));
+}
+#activityCalendar .day[data-level='4'] {
+  background: var(--stamp);
+  box-shadow:
+    inset 0 0 0 1px var(--stamp),
+    inset 0 0 0 2px color-mix(in srgb, var(--surface) 60%, transparent);
+}
+#activityCalendar .day:last-child {
+  outline: 1px solid var(--plot);
+}
+#activityCalendar .day[aria-current],
+#activityCalendar .day:focus-visible {
+  outline: 2px solid var(--plot);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .xp-day:hover::before {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--plot) 12%, transparent);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .activity-toggle::after {
     transition: transform var(--motion-quick) var(--motion-out);
   }
   .xp-day::before {
     transition: box-shadow var(--motion-quick) ease-out;
+  }
+  .xp-day > span {
+    transition: scale var(--motion-quick) var(--motion-out);
+  }
+  .xp-day:active > span {
+    scale: 0.9;
   }
 }

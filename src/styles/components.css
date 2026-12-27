@@ -20,40 +20,6 @@ button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-.now {
-  border-radius: 26px;
-  background:
-    radial-gradient(ellipse at 87% 18%, #7059bd, transparent 55%),
-    linear-gradient(125deg, #242952, #353678);
-  grid-template-columns: minmax(0, 1fr) clamp(72px, 23vw, 100px);
-  gap: 8px;
-  grid-template-areas: 'label kana' 'title kana' 'summary kana' 'action action';
-}
-.now h2 {
-  font-size: clamp(23px, 6.6vw, 32px);
-}
-.now p {
-  font-size: 14px;
-  line-height: 1.45;
-  margin: 0 0 8px;
-}
-#tosya {
-  grid-area: kana;
-  position: relative;
-  background: none;
-  border: 0;
-  padding: 0;
-  align-self: end;
-}
-#tosya img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 3px 4px #15103e30);
-}
-#smartBtn {
-  min-height: 50px;
-}
 #lessons .topic {
   padding-block: 12px;
 }
@@ -145,14 +111,6 @@ button:focus-visible {
     flex-direction: row;
   }
 }
-@keyframes helloCat {
-  35% {
-    transform: translateY(-7px) rotate(6deg);
-  }
-  70% {
-    transform: rotate(-4deg);
-  }
-}
 @keyframes riseCard {
   from {
     opacity: 0;
@@ -160,9 +118,6 @@ button:focus-visible {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #tosya img {
-    animation: helloCat 0.65s ease-out;
-  }
   .intro,
   .detail[open],
   .award.new {
@@ -458,41 +413,7 @@ button:focus-visible {
     animation: riseCard 0.25s ease-out;
   }
 }
-/* Results */
-.r-body {
-  padding-block: 16px 24px;
-  gap: 12px;
-}
-.r-body > * {
-  flex: none;
-}
-.finish-hero {
-  margin-block: auto clamp(8px, 2vh, 20px);
-}
-.finish-hero img {
-  display: block;
-  margin: 0 auto 16px;
-  width: clamp(84px, 17dvh, 152px);
-}
-.tosya-sticker {
-  width: clamp(134px, 24dvh, 216px);
-  aspect-ratio: 1;
-  margin: 0 auto 12px;
-  pointer-events: none;
-}
-.tosya-sticker svg {
-  display: block;
-  filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(1px 0 0 #fff)
-    drop-shadow(-1px 0 0 #fff) drop-shadow(0 4px 5px #29143c1c);
-}
-.finish-hero h2 {
-  font-size: clamp(23px, 6.6vw, 30px);
-  line-height: 1.16;
-  overflow-wrap: anywhere;
-}
-.r-body .r-prog {
-  margin-bottom: auto;
-}
+/* Lesson recap */
 .lesson-details {
   display: grid;
   gap: 16px;
@@ -503,39 +424,12 @@ button:focus-visible {
   color: var(--muted);
   font-size: 14px;
 }
-.r-body .stats {
-  gap: 8px;
-}
-.r-body .stat {
-  gap: 3px;
-  padding: 12px 2px;
-}
-.r-body .stat b {
-  font-size: clamp(17px, 5.4vw, 25px);
-}
-.r-body .stat.x {
-  background: var(--soft);
-  color: var(--accent);
-}
-.r-body .stat.a {
-  background: color-mix(in srgb, var(--good) 10%, var(--bg));
-  color: color-mix(in srgb, var(--good) 58%, var(--ink));
-}
-.r-body .stat.f {
-  background: color-mix(in srgb, var(--fire) 12%, var(--bg));
-  color: color-mix(in srgb, var(--fire) 60%, var(--ink));
-}
-.r-body .stat span {
-  font-weight: 700;
-  color: var(--ink);
-}
 .recap {
   width: 100%;
   text-align: left;
 }
 .recap-head,
 .recap-row,
-.earned-now,
 .award,
 .award-name {
   display: flex;
@@ -564,8 +458,7 @@ button:focus-visible {
 .recap-row + .recap-row {
   border-top: 1px solid var(--line);
 }
-.recap-copy,
-.earned-now > div {
+.recap-copy {
   display: grid;
   gap: 3px;
   flex: 1;
@@ -682,24 +575,6 @@ button:focus-visible {
   box-shadow: inset 0 0 0 2px #fff3cc;
   box-sizing: border-box;
 }
-.earned-now {
-  width: 100%;
-  border-radius: 18px;
-  box-sizing: border-box;
-  padding: 12px 16px;
-  text-align: left;
-  background: color-mix(in srgb, var(--gold) 13%, var(--bg));
-}
-.earned-now small {
-  font-size: 13px;
-  color: var(--muted);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .earned-now {
-    animation: riseCard 0.32s ease-out both;
-  }
-}
-
 #storageWarning {
   display: flex;
   align-items: center;

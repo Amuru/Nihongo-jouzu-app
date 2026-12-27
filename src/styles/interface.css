@@ -98,13 +98,11 @@
   --paper: color-mix(in srgb, var(--surface) 72%, var(--card));
   --glint: inset 0 1px 0 #ffffff35;
 }
-.now,
 .q > .intro,
 .finish-hero {
   position: relative;
   isolation: isolate;
 }
-.now::before,
 .personal::before,
 .q > .intro::before,
 .finish-hero::before {
@@ -118,93 +116,10 @@
   mask: var(--wave-print) right top/60px 30px repeat;
   opacity: 0.13;
 }
-.now {
-  --print-ink: #fff;
-  background:
-    radial-gradient(ellipse at 87% 35%, #8364cb, transparent 53%),
-    linear-gradient(120deg, #25294e, #41499e);
-  padding: 18px;
-  gap: 8px 12px;
-  border-radius: 26px;
-}
-.now::before {
-  opacity: 0.25;
-}
-.now .eyebrow {
-  line-height: 1.4;
-  color: #ffd7a3;
-  font-size: 12px;
-  letter-spacing: 1.35px;
-}
-.now h2 {
-  letter-spacing: -0.4px;
-}
-.now p {
-  color: #eeedff;
-  margin-bottom: 8px;
-}
-/* Keep the sun behind the CTA and the paws above it, without a stacking
-   context on the mascot button itself. Anchor both to the last grid row. */
-#tosya {
-  width: 100%;
-  aspect-ratio: 1;
-  top: 12px;
-  margin: 0;
-  z-index: auto;
-}
-/* The page streams the embedded artwork and course before JS fills in the plan. */
-#nowTitle:empty,
-#nowSub:empty {
-  height: 1lh;
-  display: grid;
-  align-items: center;
-}
-#nowTitle:empty::before,
-#nowSub:empty::before {
-  content: '';
-  height: 65%;
-  border-radius: 8px;
-  background: #ffffff26;
-}
-#nowTitle:empty {
-  width: 68%;
-}
-#nowSub:empty {
-  width: 50%;
-}
-#smartBtn:empty {
-  background: #ffffff24;
-}
-#smartBtn:empty::after {
-  content: none;
-}
-#tosya::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: 50%;
-  background: linear-gradient(155deg, #ffdfa4, #ff938b);
-  box-shadow: 0 0 26px #ffbbc141;
-}
-#tosya img {
-  position: relative;
-  z-index: 2;
-}
-#smartBtn {
-  position: relative;
-  z-index: 1;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px #12134126;
-}
-#smartBtn::after {
-  display: inline-block;
-  margin-left: 8px;
-}
 #profileCard.personal::before {
   --print-ink: var(--profile-accent);
   background: linear-gradient(0deg, var(--print-ink) 8%, transparent 80%);
-  opacity: 0.16;
+  opacity: 0.09;
 }
 .finish-hero::before {
   background: radial-gradient(ellipse at center, var(--accent), transparent 72%);

@@ -1,5 +1,5 @@
 import { activeLesson, lessonIsCurrent } from './state.js';
-import { act, qEl, head, setFoot } from './chrome.js';
+import { act, qEl, head, setFoot, answerOrigin, sample } from './chrome.js';
 import { kanaText, builtOk, recordAnswer } from './scoring.js';
 import { screen } from '../ui/router.js';
 import { wordLevel, box, dueText } from '../core/study.js';
@@ -13,7 +13,7 @@ import { WORDS } from '../core/course.js';
 import { logMistake } from './history.js';
 import { distinction } from '../core/usage.js';
 
-function check() {
+function check(event) {
   if (activeLesson.answered || act.disabled) return;
   const q = activeLesson.queue[activeLesson.i],
     tiles = !!q.target;
@@ -24,35 +24,42 @@ function check() {
     : tiles
       ? builtOk(q, activeLesson.built)
       : activeLesson.sel === q.answer;
-  if (!tiles)
+  if (tiles || input) (input || qEl.querySelector('.line')).classList.add(ok ? 'ok' : 'bad');
+  else
     qEl.querySelectorAll('.opt').forEach((b) => {
       b.disabled = true;
       if (b.dataset.v === q.answer) b.classList.add('ok');
       else if (b.dataset.v === activeLesson.sel) b.classList.add('bad');
     });
-  resolve(ok, q);
+  resolve(ok, q, event);
 }
-function resolve(ok, q) {
+function resolve(ok, q, event) {
   if (screen !== 'lesson' || !lessonIsCurrent()) return;
   const previous = q.w ? wordLevel(q.w) : 0;
   const result = recordAnswer(activeLesson, progressState, q, ok);
   if (!result) return;
+  const source = ok && answerOrigin(event);
   if (ok) showCorrect(q, result.gain, previous);
   else showMistake(q);
   if (q.w) save();
   if (q.target && activeLesson.redraw) activeLesson.redraw();
   head();
   if (ok && activeLesson.i === activeLesson.queue.length - 1) {
-    const source = (!act.hidden && act) || qEl;
     activeLesson.action = null;
-    finish(true, source.getBoundingClientRect());
+    finish(true, source);
     return;
   }
   act.focus({ preventScroll: true });
 }
 function showCorrect(q, gain, b0) {
-  let note = `+${gain} XP`;
-  if (q.w) {
+  const scores = `+${gain} XP`;
+  const praise = t('praise');
+  let title = praise[Math.floor(Math.random() * praise.length)];
+  let note = scores;
+  if (q.w?.dialogue || activeLesson.kind === 'mode') {
+    title += ' · ' + scores;
+    note = q.w.dialogue ? q.w.gl : q.w.kana + ' — ' + q.w.gl;
+  } else if (q.w) {
     const b1 = wordLevel(q.w);
     if (b1 > b0) note += b1 === 3 ? t(q.w.g ? 'taskDone' : 'wordDone') : t('levelUp', b1);
     else if (!activeLesson.failed.has(q.w.id) && box(q.w) >= 3) note += ' · ' + dueText(q.w);
@@ -61,22 +68,18 @@ function showCorrect(q, gain, b0) {
     sfx(true);
     buzz(15);
   }
-  if (q.w?.dialogue) note += ' · ' + q.w.gl;
-  if (activeLesson.kind === 'mode') note += ' · ' + q.w.kana + ' — ' + q.w.gl;
   const audio = q.sound || (q.type !== 'jp2ru' && q.w?.kana);
   if (audio) speak(audio);
-  const praise = t('praise');
-  setFoot('ok', praise[Math.floor(Math.random() * praise.length)], note, t('cont'), 'next');
+  setFoot('ok', title, note, t('cont'), 'next');
 }
 function showMistake(q) {
   sfx(false);
   buzz([40, 40, 40]);
-  $('hearts').classList.remove('hit');
-  void $('hearts').offsetWidth;
   $('hearts').classList.add('hit');
   const sub = el('span'),
     right = q.w?.tiles ? q.w.tiles.join(' ') : q.answer;
-  sub.append(t('rightIs'), el('span', q.type === 'jp2ru' || q.japanese === false ? '' : 'jp', right));
+  const translated = q.type === 'jp2ru' || q.japanese === false;
+  sub.append(t('rightIs'), translated ? right : sample('span', 'jp', right));
   const options =
     q.w && !q.w.g && activeLesson.sel
       ? WORDS.filter(

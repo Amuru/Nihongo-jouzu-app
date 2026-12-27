@@ -41,7 +41,8 @@ function weekChart(days, caption) {
     caption.textContent = button.title;
   }
   for (const [i, day] of days.entries()) {
-    const button = action(weekday.format(day.date), () => select(button), 'xp-day');
+    const button = action('', () => select(button), 'xp-day');
+    button.append(el('span', '', weekday.format(day.date)));
     button.title = day.label;
     button.setAttribute('aria-label', day.label);
     button.setAttribute('aria-pressed', 'false');
@@ -53,6 +54,44 @@ function weekChart(days, caption) {
   return chart;
 }
 
+function fillCalendar(grid, end, caption) {
+  const offset = 7 * 19 + ((end.getDay() + 6) % 7);
+  const cells = recentDays(end, offset + 1).map(({ xp, active, label }) => {
+    const cell = el('button', 'day');
+    cell.type = 'button';
+    cell.title = label;
+    cell.tabIndex = -1;
+    cell.setAttribute('aria-label', label);
+    cell.dataset.level = xp >= 100 ? 4 : xp >= 50 ? 3 : xp ? 2 : active ? 1 : 0;
+    return cell;
+  });
+  let selected = cells.at(-1);
+  selected.tabIndex = 0;
+  grid.append(...cells);
+  function select(day) {
+    selected.tabIndex = -1;
+    selected.removeAttribute('aria-current');
+    selected = day;
+    selected.tabIndex = 0;
+    selected.setAttribute('aria-current', 'date');
+    caption.textContent = day.title;
+  }
+  grid.onclick = (event) => {
+    const cell = event.target.closest('.day');
+    if (cell) select(cell);
+  };
+  grid.onkeydown = (event) => {
+    const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = cells[cells.indexOf(event.target) + step];
+    if (next) {
+      select(next);
+      next.focus();
+    }
+  };
+}
+
 function calendar(end, caption) {
   const grid = el('div', 'activity');
   grid.id = 'activityCalendar';
@@ -60,25 +99,13 @@ function calendar(end, caption) {
   const toggle = action(
     t('activityRange'),
     () => {
-      if (!grid.childElementCount) {
-        const offset = 7 * 19 + ((end.getDay() + 6) % 7);
-        grid.onclick = (event) => {
-          const cell = event.target.closest('.day');
-          if (cell) caption.textContent = cell.title;
-        };
-        for (const { xp, active, label } of recentDays(end, offset + 1)) {
-          const cell = el('button', 'day');
-          cell.type = 'button';
-          cell.title = label;
-          cell.setAttribute('aria-label', label);
-          cell.dataset.level = xp >= 100 ? 4 : xp >= 50 ? 3 : xp ? 2 : active ? 1 : 0;
-          grid.append(cell);
-        }
-      }
-      if (!grid.hidden)
+      if (!grid.childElementCount) fillCalendar(grid, end, caption);
+      if (!grid.hidden) {
+        grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
         caption.textContent = caption
           .closest('.history')
           .querySelector('.xp-day[aria-pressed=true]').title;
+      }
       grid.hidden = !grid.hidden;
       toggle.setAttribute('aria-expanded', String(!grid.hidden));
     },

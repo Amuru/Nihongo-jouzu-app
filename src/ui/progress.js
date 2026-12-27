@@ -82,8 +82,23 @@ function setLessonButton(button, label) {
 function kanjiProgress(done) {
   const meter = el('span', 'kanji-progress');
   meter.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < KANJI.count; i++) meter.append(el('i', i < done ? 'done' : ''));
+  const fill = el('i', 'done');
+  fill.style.transform = 'scaleX(' + done / KANJI.count + ')';
+  meter.append(fill);
   return meter;
 }
 
-export { setLessonButton, bigRow, dots, segBar, kanjiProgress };
+function setKanjiMeter(meter, symbol, done) {
+  meter.setAttribute('role', 'meter');
+  meter.setAttribute('aria-label', t('kanjiMastery'));
+  meter.setAttribute('aria-valuemin', '0');
+  meter.setAttribute('aria-valuemax', KANJI.count);
+  meter.setAttribute('aria-valuenow', done);
+  meter.setAttribute('aria-valuetext', t('kanjiProgress', symbol, done, KANJI.count));
+  meter.replaceChildren(
+    el('span', 'mastery-label', done === KANJI.count ? t('kanjiMastered') : t('kanjiMastery')),
+    kanjiProgress(done)
+  );
+}
+
+export { setKanjiMeter, setLessonButton, bigRow, dots, segBar, kanjiProgress };

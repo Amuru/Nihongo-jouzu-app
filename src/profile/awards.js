@@ -2,8 +2,9 @@ import { $, el, action } from '../ui/dom.js';
 import { account, authVerified, progressState, storageKey } from '../core/session.js';
 import { t } from '../core/locale.js';
 import { activityPanel } from './activity.js';
+import { collectKanji, collectionPanel } from './collection.js';
 import { counts } from '../core/study.js';
-import { WORDS, kanjiGroups, KANJI, TOPICS } from '../core/course.js';
+import { WORDS, TOPICS } from '../core/course.js';
 import { storage } from '../core/storage.js';
 import { dialogClose } from '../ui/dialogs.js';
 import { bindTurntable } from '../ui/motion.js';
@@ -12,12 +13,13 @@ function milestones() {
   const root = $('milestones');
   root.replaceChildren();
   if (!account || !authVerified) return;
-  root.append(activityPanel());
-  const awards = awardProgress();
+  const collection = collectKanji();
+  root.append(activityPanel(), collectionPanel(collection));
+  const awards = awardProgress(collection.earned.length);
   renderAwards(root, awards);
   renderCoins(awards);
 }
-function awardProgress() {
+function awardProgress(signs = collectKanji().earned.length) {
   const days = Object.keys(progressState.days).sort();
   let best = 0,
     run = 0,
@@ -28,10 +30,7 @@ function awardProgress() {
     best = Math.max(best, run);
     previous = stamp;
   }
-  const learned = counts(WORDS).done,
-    signs = kanjiGroups
-      .flatMap((g) => g.entries)
-      .filter((e) => KANJI.progress(progressState.passed, e.char) === KANJI.count).length;
+  const learned = counts(WORDS).done;
   const awards = [
     ['初', t('badgeFirst'), days.length, 1],
     ['四', t('badgeFourDays'), best, 4],
@@ -66,9 +65,10 @@ function awardIcon(sign, unlocked) {
 }
 function awardRow([sign, label, value, goal]) {
   const won = value >= goal;
-  const row = el('div', 'award' + (won ? ' new' : ''));
-  const info = el('div', 'award-info'),
-    top = el('div', 'award-name');
+  const row = won ? action('', () => openMedal(sign, label), 'award new') : el('div', 'award');
+  if (won) row.setAttribute('aria-haspopup', 'dialog');
+  const info = el('span', 'award-info'),
+    top = el('span', 'award-name');
   top.append(el('strong', '', label), el('small', '', won ? t('badgeEarned') : value + ' / ' + goal));
   info.append(top);
   if (!won) {
@@ -213,4 +213,4 @@ function renderAwards(root, awards) {
   root.append(shelf);
 }
 
-export { hideAwardTip, milestones, awardProgress, awardIcon };
+export { hideAwardTip, milestones, awardProgress, awardIcon, openMedal };
