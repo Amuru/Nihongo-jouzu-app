@@ -1,0 +1,197 @@
+.lesson-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 -8px 2px;
+}
+.lesson-head h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.45px;
+  font-weight: 850;
+}
+#lessonView {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+}
+#lessonView::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0;
+  z-index: -1;
+  background: var(--surface);
+  border-radius: 14px;
+}
+#lessonView button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 14px;
+  color: var(--quiet);
+}
+#lessonView svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#lessonView button[aria-pressed='true'] {
+  color: var(--ink);
+}
+#lessonView button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 6px 3px;
+  z-index: -1;
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: 0 1px 4px #1314321c;
+}
+#lessons {
+  gap: 6px;
+}
+#lessons .topic {
+  padding: 12px;
+  gap: 12px;
+  border-radius: 20px;
+  background: transparent;
+}
+#lessons .current {
+  background: var(--soft);
+}
+#lessons .glyph {
+  background: var(--surface);
+  color: var(--quiet);
+}
+#lessons .current .glyph {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+#lessons .bar {
+  order: 1;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  height: 5px;
+}
+#lessons .bar i:not(.part) {
+  background: var(--accent);
+}
+#lessons .meta {
+  color: var(--quiet);
+  line-height: 1.35;
+  font-size: 14px;
+}
+#lessons[data-layout='grid'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  container-type: inline-size;
+}
+#lessons[data-layout='grid'] .topic {
+  --dye: #6963c9;
+  background: color-mix(in srgb, var(--dye) 7%, var(--paper));
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  aspect-ratio: 1;
+  min-height: max-content;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: clamp(12px, 4cqw, 20px);
+  gap: 8px;
+  border-radius: 22px;
+}
+#lessons[data-layout='grid'] .topic[data-lesson='l1'] {
+  --dye: #bd6350;
+}
+#lessons[data-layout='grid'] .topic[data-lesson='l3'] {
+  --dye: #298373;
+}
+#lessons[data-layout='grid'] .topic[data-lesson='l4'] {
+  --dye: #4766bb;
+}
+#lessons[data-layout='grid'] .topic[data-lesson='l5'] {
+  --dye: #ad5578;
+}
+#lessons[data-layout='grid'] .topic::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: radial-gradient(ellipse 87% 58% at 100% 0, var(--dye), transparent);
+  mask: var(--wave-print) right -4px top -6px/48px 24px;
+  opacity: 0.28;
+}
+#lessons[data-layout='grid'] .topic.current {
+  background: color-mix(in srgb, var(--dye) 14%, var(--paper));
+}
+#lessons[data-layout='grid'] .glyph {
+  width: clamp(34px, 12cqw, 60px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 32%;
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  color: color-mix(in srgb, var(--dye) 70%, var(--ink));
+  font-size: clamp(21px, 6.8cqw, 34px);
+}
+#lessons[data-layout='grid'] .current .glyph {
+  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 75%, #a061fb));
+  color: var(--accent-ink);
+  box-shadow:
+    var(--glint),
+    0 4px 10px #4835bb21;
+}
+#lessons[data-layout='grid'] .tx {
+  flex: 1;
+  gap: 4px;
+}
+#lessons[data-layout='grid'] .nm {
+  align-items: baseline;
+  font-size: clamp(16px, 5cqw, 22px);
+  font-weight: 850;
+  letter-spacing: -0.35px;
+}
+#lessons[data-layout='grid'] .nm small {
+  color: var(--quiet);
+  font-size: clamp(12px, 3.8cqw, 14px);
+  font-weight: 700;
+}
+#lessons[data-layout='grid'] .meta {
+  font-size: clamp(12px, 3.7cqw, 16px);
+  text-wrap: pretty;
+  padding-bottom: 4px;
+}
+#lessons[data-layout='grid'] .bar {
+  margin-top: auto;
+}
+#lessons[data-layout='grid'] .bar i:not(.part) {
+  background: var(--dye);
+}
+#lessons[data-layout='grid'] .current .bar i:not(.part) {
+  background: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #lessons[data-layout='grid'] .topic:hover:not(:active) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px -8px #20144826;
+  }
+}
+@media (forced-colors: active) {
+  #lessonView button[aria-pressed='true'],
+  #lessons .current {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  #lessons .bar {
+    outline: 1px solid ButtonText;
+  }
+}

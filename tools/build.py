@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 DATA = ('data.js', 'words-en.js', 'examples.js', 'i18n.js', 'backup.js',
         'kanji-strokes.js', 'kanji.js')
-IMAGES = {'TOSYA': 'tosya.png', 'HAPPY': 'tosya-happy.png'}
+IMAGES = {'POSES': 'tosya-poses.webp', 'AVATAR': 'avatar.png', 'TOSYA': 'tosya.png', 'HAPPY': 'tosya-happy.png'}
 
 
 def read(name):
@@ -37,7 +37,7 @@ def license_text(package):
 def scripts():
     data = '\n'.join(read(name).rstrip() for name in DATA)
     legacy = compact_json('legacy-v1.json')
-    app = bundle('src/app.js', '--format=iife', '--platform=browser', '--minify',
+    app = bundle('src/app.js', '--format=iife', '--platform=browser', '--minify', '--supported:template-literal=false',
                  '--define:process.env.NODE_ENV="production"')
     return f"""<script>
 {data}
@@ -50,7 +50,9 @@ window.TANGO_LEGACY_V1 = {legacy};
 {read('vendor/lottie-web.LICENSE.md')}*/
 {read('vendor/lottie_light.min.js')}
 </script>
-<script>/* @moerat/liquid-glass
+<script>/* Three.js
+{(ROOT / 'server/static/vendor/THREE-LICENSE.txt').read_text(encoding='utf-8')}
+@moerat/liquid-glass
 {license_text('@moerat/liquid-glass')}
 {license_text('react')}
 {license_text('react-dom')}
@@ -67,7 +69,7 @@ def build():
     }
     for key, name in IMAGES.items():
         data = base64.b64encode((SRC / name).read_bytes()).decode('ascii')
-        replacements[f'BUILD:{key}'] = 'data:image/png;base64,' + data
+        replacements[f'BUILD:{key}'] = f'data:image/{Path(name).suffix[1:]};base64,' + data
     for marker, value in replacements.items():
         if page.count(marker) != 1:
             raise ValueError(f'Expected one {marker} in src/template.html')

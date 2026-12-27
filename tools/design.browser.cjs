@@ -20,6 +20,49 @@ const server = createServer((req, res) => {
   res.end();
 });
 
+async function checkHome(page, width) {
+  const cat = page.locator('#tosya');
+  if (width === 320) {
+    assert.equal(await cat.locator('canvas').count(), 0);
+    assert.equal(
+      await cat.locator('img').evaluate((img) => img.naturalWidth / img.naturalHeight),
+      7 / 6
+    );
+  } else {
+    await page.waitForSelector('#tosya[data-model=ready] canvas');
+  }
+  const before = await cat.boundingBox();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const expression of ['happy', 'wink', 'surprise', 'sleepy', 'love', 'curious']) {
+    await cat.click();
+    assert.equal(await cat.getAttribute('data-expression'), expression);
+    assert.deepEqual(await cat.boundingBox(), before);
+  }
+  await page.mouse.move(before.x + 10, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width - 10, before.y + before.height / 2, { steps: 5 });
+  if (width === 320)
+    assert.notEqual(await cat.evaluate((b) => b.style.getPropertyValue('--frame-y')), '0%');
+  await page.mouse.up();
+  assert.equal(await cat.getAttribute('data-expression'), 'curious');
+  for (const scene of ['fuji', 'tokyo', 'crane', 'daruma', 'ink', 'cat']) {
+    await page.click('#homeStyle');
+    assert.equal(await page.locator('.style-option').count(), 6);
+    await page.click('.style-option[data-value=' + scene + ']');
+    assert.equal(await page.getAttribute('#homeFeature', 'data-scene'), scene);
+    assert.ok(await page.isEnabled('#smartBtn'));
+    assert.equal(await cat.isVisible(), scene === 'cat');
+    assert.ok(await page.locator('#home .scroll').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+  }
+  const grid = page.locator('#lessons .topic');
+  const first = await grid.first().boundingBox();
+  assert.equal((await grid.nth(1).boundingBox()).y, first.y);
+  await page.click('#lessonView [data-layout=list]');
+  assert.ok((await grid.nth(1).boundingBox()).y > first.y);
+  await page.click('#lessonView [data-layout=grid]');
+  assert.equal(await page.getAttribute('#lessonView [aria-pressed=true]', 'data-layout'), 'grid');
+}
+
 async function check(browser, width, height, colorScheme) {
   const page = await browser.newPage({
     viewport: { width, height },
@@ -43,6 +86,15 @@ async function check(browser, width, height, colorScheme) {
     downloadThroughput: 200000,
     uploadThroughput: 90000,
   });
+  if (width === 320)
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === 'webgl2' && args[0]?.powerPreference === 'low-power'
+          ? null
+          : getContext.call(this, type, ...args);
+      };
+    });
   await page.addInitScript(() => {
     window.shifts = [];
     new PerformanceObserver((entries) => {
@@ -102,8 +154,7 @@ async function check(browser, width, height, colorScheme) {
   assert.equal(await page.locator('#postCards b').innerText(), '5');
   assert.ok(await page.isEnabled('#postSign'));
   assert.ok(await page.isEnabled('#smartBtn'));
-  await page.click('#tosya');
-  assert.equal(await page.getAttribute('#tosya', 'aria-pressed'), 'true');
+  await checkHome(page, width);
   const tile = (c) => page.locator('#kanjiGroups .kanji-tile').filter({ hasText: c });
   const card = page.locator('#flashcard');
   const dialog = page.locator('#kanjiIntro');

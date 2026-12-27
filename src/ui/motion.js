@@ -25,7 +25,12 @@ function bump(node) {
   void node.offsetWidth;
   node.classList.add('bump');
 }
-function bindTurntable(dialog, stage, object, { draw, pitchLimit = 68, isCovered } = {}) {
+function bindTurntable(
+  dialog,
+  stage,
+  object,
+  { draw, pitchLimit = 68, isCovered, onTap, snap = 180 } = {}
+) {
   let yaw = 0,
     pitch = 0,
     frame,
@@ -78,18 +83,23 @@ function bindTurntable(dialog, stage, object, { draw, pitchLimit = 68, isCovered
     const fling = e.type === 'pointerup' && e.timeStamp - drag.time < 90 && !calm();
     const coast = fling ? clamp(drag.velocity * 135, -360, 360) : 0;
     drag = null;
-    const target = Math.round((yaw + coast) / 180) * 180;
-    settle(target, 350 + Math.abs(coast));
+    const target = Math.round((yaw + coast) / snap) * snap;
+    if (moved || !onTap || pitch || yaw !== target) settle(target, 350 + Math.abs(coast));
   }
   stage.onpointerup = stage.onlostpointercapture = stage.onpointercancel = release;
   stage.onclick = (e) => {
     if (moved && e.detail) return;
+    if (onTap) {
+      if (!e.detail && yaw % snap) settle(Math.round(yaw / snap) * snap, 300);
+      return onTap();
+    }
     settle(Math.round(yaw / 180) * 180 + (calm() ? 180 : 360), 940);
   };
   stage.onkeydown = (e) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     e.preventDefault();
-    settle(Math.round(yaw / 180) * 180 + (e.key === 'ArrowLeft' ? -180 : 180), 640);
+    const step = onTap ? 45 : 180;
+    settle(Math.round(yaw / step) * step + (e.key === 'ArrowLeft' ? -step : step), onTap ? 240 : 640);
   };
   dialog?.addEventListener('close', () => {
     cancelAnimationFrame(frame);

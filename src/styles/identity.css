@@ -51,21 +51,6 @@
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
 }
-@media (prefers-reduced-motion: no-preference) {
-  #profileCard.personal,
-  .personal #avatar,
-  .personal #avatar img {
-    transition: transform 180ms var(--motion-out);
-  }
-  .personal #avatar:active {
-    transform: scale(0.96);
-  }
-  @media (hover: hover) {
-    .personal #avatar:hover:not(:active) img {
-      transform: translateY(-3px) rotate(-4deg);
-    }
-  }
-}
 .profile-identity {
   display: grid;
   justify-items: center;
@@ -250,26 +235,6 @@
   background: var(--surface);
   border-radius: 22px;
   padding: 16px;
-}
-#lessons .topic {
-  background: var(--bg);
-}
-#lessons .glyph {
-  background: color-mix(in srgb, var(--bg) 70%, #cbbfa3);
-}
-#lessons .bar {
-  order: 1;
-  height: 4px;
-}
-#lessons .bar i:not(.part) {
-  background: #b8ac93;
-}
-#lessons .current .glyph {
-  background: var(--sel-bg);
-  color: var(--accent);
-}
-#lessons .current .bar i:not(.part) {
-  background: var(--accent);
 }
 #kanjiCatalog {
   background: var(--bg);

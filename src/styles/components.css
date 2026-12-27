@@ -20,12 +20,6 @@ button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-#lessons .topic {
-  padding-block: 12px;
-}
-#lessons .meta {
-  font-size: 14px;
-}
 .opt.ok,
 .pair.ok,
 .l-foot.ok .msg b,

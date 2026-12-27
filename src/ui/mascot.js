@@ -1,6 +1,6 @@
 import { $ } from './dom.js';
 
-const regularCat = $('tosya').firstElementChild.src,
-  happyCat = $('tosya').firstElementChild.dataset.happy;
+const regularCat = $('tosya').dataset.regular,
+  happyCat = $('tosya').dataset.happy;
 
 export { happyCat, regularCat };

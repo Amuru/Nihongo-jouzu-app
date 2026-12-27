@@ -2,7 +2,7 @@ import { lessonName, t } from '../core/locale.js';
 import { isNew } from '../core/study.js';
 import { startLesson, startSmart } from '../lesson/start.js';
 import { $ } from '../ui/dom.js';
-import { happyCat } from '../ui/mascot.js';
+import { renderHomeStyle } from './home-style.js';
 import { goUnit, tabButtons } from '../ui/router.js';
 
 function shortcut(id, symbol, label, action, description = label) {
@@ -21,7 +21,7 @@ function practice(words, title) {
 }
 
 function renderPost(plan, lesson) {
-  // The sign and the postcards split today's queue. Empty sets become navigation shortcuts.
+  renderHomeStyle();
   if (plan.review) {
     const review = plan.words.slice(0, plan.review);
     shortcut(
@@ -51,17 +51,6 @@ function renderPost(plan, lesson) {
   $('smartBtn').disabled = false;
 }
 
-const cat = $('tosya');
-const [regular, happy] = cat.querySelectorAll('img');
-happy.src = happyCat;
-Promise.all([regular.decode(), happy.decode()])
-  .then(() => cat.classList.add('post-ready'))
-  .catch(() => {
-    /* The first expression remains visible. */
-  });
-cat.onclick = () => {
-  cat.setAttribute('aria-pressed', cat.getAttribute('aria-pressed') !== 'true');
-};
 $('smartBtn').onclick = () => startSmart();
 
 export { renderPost };

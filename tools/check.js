@@ -60,15 +60,20 @@ for (const L of ['en', 'ja'])
   if (keys(I[L]) !== keys(I.ru)) fail(`interface keys differ between ru and ${L}`);
 const app = blocks.find((block) => block.includes('window.__tango'));
 if (!app) fail('missing browser entry point');
-const used = [
-  ...new Set(
-    [...(app || '').matchAll(/(?<![A-Za-z0-9_$.])t\(['"]([a-zA-Z0-9]+)['"]/g)].map((m) => m[1])
-  ),
-].filter((k) => !(k in I.ru));
+// The minifier can rename any function to t. Check translation calls before bundling.
+const src = path.join(__dirname, '../src');
+const used = new Set();
+for (const name of fs.readdirSync(src, { recursive: true })) {
+  if (!name.endsWith('.js') || name.split(path.sep)[0] === 'vendor') continue;
+  const source = fs.readFileSync(path.join(src, name), 'utf8');
+  for (const [, key] of source.matchAll(/(?<![A-Za-z0-9_$.])t\(\s*['"]([a-zA-Z0-9]+)['"]/g)) {
+    if (!(key in I.ru)) used.add(key);
+  }
+}
 const marked = [...html.matchAll(/data-t(?:-aria|-title|-ph)?="([a-zA-Z0-9]+)"/g)]
   .map((m) => m[1])
   .filter((k) => !(k in I.ru));
-if (used.length) fail('code uses unknown text keys: ' + used.join(', '));
+if (used.size) fail('code uses unknown text keys: ' + [...used].join(', '));
 if (marked.length) fail('page uses unknown text keys: ' + marked.join(', '));
 
 if (!process.exitCode)
