@@ -2,7 +2,6 @@ import { $, el, action, CHECK_SVG } from '../ui/dom.js';
 import { PREF, setPreference } from '../core/storage.js';
 import { t, lang } from '../core/locale.js';
 import { bottomPanel } from '../ui/dialogs.js';
-import { regularCat } from '../ui/mascot.js';
 import { calm } from '../ui/motion.js';
 import { fujiArt } from '../ui/home-fuji.js';
 import { tokyoArt } from '../ui/home-tokyo.js';
@@ -14,10 +13,9 @@ const styles = {
   cat: {
     label: 'homeCat',
     image: () => {
-      const img = new Image();
-      img.alt = '';
-      img.src = regularCat;
-      return img;
+      const preview = el('span', 'tosya-thumb');
+      preview.append($('tosya').querySelector('img').cloneNode());
+      return preview;
     },
   },
   fuji: { label: 'homeFuji', image: fujiArt },
@@ -103,9 +101,6 @@ function activateObject(key, art) {
 function renderHomeStyle() {
   const key = selectedStyle();
   updateGreeting();
-  const scenic = key === 'fuji' || key === 'tokyo';
-  $('smartBtn').dataset.t = scenic ? 'start' : 'homePractice';
-  $('smartBtn').textContent = t($('smartBtn').dataset.t);
   showTosya(key === 'cat');
   if (feature.dataset.scene === key) return;
   const art = $('homeArt');

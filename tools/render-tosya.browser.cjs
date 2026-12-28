@@ -19,22 +19,28 @@ const { buildSync } = require('esbuild');
     });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     const image = await page.evaluate(() => {
-      const { createRenderer, expressions, angles, columns, phases } = window.Tosya;
+      const { createRenderer, transitions, angles, columns, phases } = window.Tosya;
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
       if (!context) throw Error('WebGL 2 is required to render the atlas');
       const draw = createRenderer(canvas, context);
       const atlas = document.createElement('canvas'),
-        n = expressions.length,
+        poses = transitions.length * phases,
+        count = poses + 2 * angles,
         size = 208;
       atlas.width = columns * size;
-      atlas.height = Math.ceil((n * phases + angles) / columns) * size;
+      atlas.height = Math.ceil(count / columns) * size;
       const ctx = atlas.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
-      for (let i = 0; i < angles + n * phases; i++) {
-        const from = Math.floor(i / phases);
-        if (i < n * phases) draw(0, 0, from, (from + 1) % n, (i % phases) / phases);
-        else draw(((i - n * phases) * 360) / angles, 0, 0, 0, 1);
+      for (let i = 0; i < count; i++) {
+        if (i < poses) {
+          const [from, to] = transitions[Math.floor(i / phases)];
+          draw(0, 0, from, to, (i % phases) / phases);
+        } else {
+          const offset = i - poses;
+          const angle = ((offset % angles) * 360) / angles;
+          draw(offset < angles ? angle : 0, offset >= angles ? angle : 0, 0, 0, 1);
+        }
         ctx.drawImage(canvas, (i % columns) * size, Math.floor(i / columns) * size, size, size);
       }
       return atlas.toDataURL('image/webp', 0.77);

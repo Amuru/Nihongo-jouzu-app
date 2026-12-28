@@ -24,10 +24,7 @@ async function checkHome(page, width) {
   const cat = page.locator('#tosya');
   if (width === 320) {
     assert.equal(await cat.locator('canvas').count(), 0);
-    assert.equal(
-      await cat.locator('img').evaluate((img) => img.naturalWidth / img.naturalHeight),
-      7 / 6
-    );
+    assert.equal(await cat.locator('img').evaluate((img) => img.naturalWidth / img.naturalHeight), 1);
   } else {
     await page.waitForSelector('#tosya[data-model=ready] canvas');
   }
@@ -45,6 +42,20 @@ async function checkHome(page, width) {
     assert.notEqual(await cat.evaluate((b) => b.style.getPropertyValue('--frame-y')), '0%');
   await page.mouse.up();
   assert.equal(await cat.getAttribute('data-expression'), 'curious');
+  await page.mouse.move(before.x + before.width / 2, before.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height - 10, { steps: 5 });
+  if (width === 320)
+    assert.ok(await cat.evaluate((b) => parseFloat(b.style.getPropertyValue('--frame-y')) <= -500));
+  await page.mouse.up();
+  assert.equal(await cat.getAttribute('data-expression'), 'curious');
+  await cat.evaluate((button) => {
+    for (let i = 0; i < 9; i++) button.click();
+  });
+  assert.equal(await cat.getAttribute('data-expression'), 'surprise');
+  await cat.evaluate((button) => button.click());
+  assert.equal(await cat.getAttribute('data-expression'), 'dizzy');
+  await page.waitForSelector('#tosya[data-expression=curious]', { timeout: 4000 });
   for (const scene of ['fuji', 'tokyo', 'crane', 'daruma', 'ink', 'cat']) {
     await page.click('#homeStyle');
     assert.equal(await page.locator('.style-option').count(), 6);
@@ -61,6 +72,41 @@ async function checkHome(page, width) {
   assert.ok((await grid.nth(1).boundingBox()).y > first.y);
   await page.click('#lessonView [data-layout=grid]');
   assert.equal(await page.getAttribute('#lessonView [aria-pressed=true]', 'data-layout'), 'grid');
+}
+
+async function checkProfileTilt(page) {
+  const card = page.locator('#profileCard');
+  const avatar = page.locator('#avatar');
+  const waitForTilt = (tilted) =>
+    page.waitForFunction((expected) => {
+      const transform = getComputedStyle(document.getElementById('profileCard')).transform;
+      if (!expected) return transform === 'none';
+      return transform !== 'none' && !new DOMMatrix(transform).isIdentity;
+    }, tilted);
+  await avatar.hover({ position: { x: 12, y: 20 } });
+  await waitForTilt(true);
+  const parts = card.locator('#avatar, #avatar img, #profileLogin, .profile-landscape, #pStats');
+  assert.equal(await parts.count(), 5);
+  assert.ok(
+    await parts.evaluateAll((els) => els.every((el) => getComputedStyle(el).transform === 'none'))
+  );
+  await page.mouse.move(0, 0);
+  await waitForTilt(false);
+  await card.hover({ position: { x: 48, y: 40 } });
+  await waitForTilt(true);
+  await avatar.click();
+  await page.waitForSelector('#avatarPalette');
+  await waitForTilt(false);
+  await avatar.click();
+  await page.waitForSelector('#avatarPalette', { state: 'hidden' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await card.hover({ position: { x: 48, y: 40 } });
+  const reduced = await card.evaluate(async (el) => {
+    await new Promise(requestAnimationFrame);
+    return getComputedStyle(el).transform;
+  });
+  assert.equal(reduced, 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 
 async function check(browser, width, height, colorScheme) {
@@ -151,8 +197,10 @@ async function check(browser, width, height, colorScheme) {
     for (let i = 1; i <= 6; i++) passed['kanji:本:' + i] = '2026-01-01';
     for (let i = 1; i <= 2; i++) passed['kanji:月:' + i] = '2026-01-01';
   });
-  assert.equal(await page.locator('#postCards b').innerText(), '5');
-  assert.ok(await page.isEnabled('#postSign'));
+  assert.equal(await page.locator('#nowSub').innerText(), '5 слов');
+  assert.equal(await page.locator('#smartBtn').innerText(), 'Учить слова');
+  assert.equal(await page.locator('#mistBtn').isVisible(), false);
+  assert.equal(await page.locator('.daily-post button:visible').count(), 2);
   assert.ok(await page.isEnabled('#smartBtn'));
   await checkHome(page, width);
   const tile = (c) => page.locator('#kanjiGroups .kanji-tile').filter({ hasText: c });
@@ -165,6 +213,7 @@ async function check(browser, width, height, colorScheme) {
   ]) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });
     await page.click('[data-tab=profile]');
+    if (width === 1440 && language === 'ru') await checkProfileTilt(page);
     const earned = page.locator('#profileCharms .profile-charm');
     assert.equal(await earned.count(), 1);
     await earned.first().click();

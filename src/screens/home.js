@@ -1,14 +1,11 @@
-import { streak, currentLesson, totalXp, wordRecord, percentLearned } from '../core/study.js';
-import { lessonOf, WORDS, COURSE, wordsOf } from '../core/course.js';
+import { streak, currentLesson, totalXp, percentLearned } from '../core/study.js';
+import { COURSE, wordsOf } from '../core/course.js';
 import { $ } from '../ui/dom.js';
 import { t, lessonName, lessonSubtitle } from '../core/locale.js';
 import { countUp, bump } from '../ui/motion.js';
 import { smartPlan } from '../lesson/plan.js';
-import { storage } from '../core/storage.js';
-import { historyKey } from '../lesson/history.js';
 import { bigRow } from '../ui/progress.js';
 import { goUnit } from '../ui/router.js';
-import { mistakesPanel } from '../lesson/mistakes.js';
 import { renderPost } from './home-post.js';
 
 let shownXp = null,
@@ -16,7 +13,6 @@ let shownXp = null,
 function renderHome() {
   const n = streak(),
     cur = currentLesson(),
-    curL = lessonOf(cur),
     xp = totalXp();
   $('hStreak').classList.toggle('off', !n);
   $('hStreak').setAttribute('aria-label', t('streakAria', n));
@@ -30,11 +26,7 @@ function renderHome() {
   } else countUp($('hXp'), xp, xp);
   shownXp = xp;
   shownStreak = n;
-  renderPost(smartPlan(), curL);
-  const mis = WORDS.filter((w) => (wordRecord(w) || {}).m);
-  const history = Object.keys(storage.get(historyKey()) || {}).length;
-  $('mistBtn').hidden = !mis.length && !history;
-  $('mistN').textContent = mis.length ? t('mistN', mis.length) : t('mistakeHistory');
+  renderPost(smartPlan());
   const list = $('lessons');
   list.innerHTML = '';
   COURSE.forEach((l) => {
@@ -54,7 +46,5 @@ function renderHome() {
     list.append(row);
   });
 }
-
-$('mistBtn').onclick = mistakesPanel;
 
 export { renderHome };

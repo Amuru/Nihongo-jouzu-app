@@ -57,24 +57,21 @@ img { max-width: 100%; }
         <div class="home-feature" id="homeFeature">
           <div id="homeArt"></div>
           <button type="button" id="tosya" data-t-aria="tosya3D" data-regular="BUILD:TOSYA" data-happy="BUILD:HAPPY" hidden>
-            <img alt="" draggable="false" src="BUILD:POSES">
+            <span class="tosya-fallback"><img alt="" draggable="false" src="BUILD:POSES"></span>
           </button>
           <div class="home-text">
             <h2 lang="ja" id="greeting"></h2>
             <span id="greetingMeaning"></span>
             <div class="post-summary"><span data-t="today"></span><span id="nowSub"></span></div>
           </div>
-          <button class="btn btn-main" id="smartBtn" type="button" disabled data-t="homePractice"></button>
+          <button class="btn btn-main" id="smartBtn" type="button" disabled aria-describedby="nowSub"></button>
         </div>
-        <div class="home-shortcuts">
-          <button type="button" id="postSign" class="post-shortcut" disabled><b></b><span></span></button>
-          <button type="button" id="postCards" class="post-shortcut" disabled><b></b><span></span></button>
-        </div>
+        <button id="mistBtn" type="button" hidden>
+          <span class="mist-stamp" aria-hidden="true" lang="ja">誤</span>
+          <span id="mistLabel"></span>
+          <span id="mistN"></span>
+        </button>
       </div>
-      <button class="btn mist" id="mistBtn" type="button" hidden>
-        <span class="ico">誤</span>
-        <span><b data-t="mistTitle"></b><small id="mistN"></small></span>
-      </button>
       <div class="lesson-head">
         <h2 data-t="lessons" id="lessonHeading"></h2>
         <div role="group" aria-labelledby="lessonHeading" id="lessonView">

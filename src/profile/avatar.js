@@ -3,6 +3,41 @@ import { account } from '../core/session.js';
 import { storage } from '../core/storage.js';
 import { t } from '../core/locale.js';
 
+// The landscape, portrait, name and stats share one plane, including over buttons.
+function bindPostcard(card) {
+  const enabled = matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)');
+  let frame, point;
+  function settle() {
+    if (!point) return;
+    cancelAnimationFrame(frame);
+    frame = point = null;
+    card.style.transform = '';
+  }
+  function tilt() {
+    frame = null;
+    const { left, top, width, height } = card.getBoundingClientRect();
+    if (!width || !height) return settle();
+    const x = (point.clientX - left) / width - 0.5;
+    const y = (point.clientY - top) / height - 0.5;
+    card.style.transform = `perspective(880px) rotateX(${y * 5}deg) rotateY(${-x * 5}deg)`;
+  }
+  function track(event) {
+    if (!enabled.matches || event.pointerType !== 'mouse' || event.buttons || !$('avatarPalette').hidden)
+      return;
+    point = event;
+    frame ??= requestAnimationFrame(tilt);
+  }
+  card.addEventListener('pointermove', track, { passive: true });
+  for (const type of ['pointerleave', 'pointercancel', 'focusin', 'click'])
+    card.addEventListener(type, settle);
+  $('profileSettings').addEventListener('focus', settle);
+  window.addEventListener('blur', settle);
+  enabled.addEventListener('change', () => {
+    if (!enabled.matches) settle();
+  });
+}
+bindPostcard($('profileCard'));
+
 // Each pastel has a stronger companion for drawing the XP line on a light surface.
 const avatarColors = {
   lilac: ['#e7e9fb', '#5b58ab'],

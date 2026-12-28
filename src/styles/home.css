@@ -185,12 +185,16 @@
   mask: var(--wave-print) 100% 100% / 52px 26px;
   opacity: 0.2;
 }
-[data-scene='cat'] #homeArt::before {
+[data-scene='cat'] #homeArt::before,
+[data-scene='cat'] #homeArt::after {
   content: '';
   position: absolute;
-  right: 5%;
-  top: 7%;
-  width: 38%;
+  top: calc((100% - var(--side) - 50px) / 2);
+  right: 24%;
+  transform: translate(50%, -50%);
+}
+[data-scene='cat'] #homeArt::before {
+  width: min(38cqw, 164px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: linear-gradient(145deg, #fffef8ac, #fff8);
@@ -200,12 +204,8 @@
   background: linear-gradient(145deg, #f8cbab, #f29a9b);
 }
 [data-scene='cat'] #homeArt::after {
-  content: '';
-  position: absolute;
-  top: 10%;
-  right: 3%;
-  width: 45%;
-  height: 56%;
+  width: min(45cqw, 194px);
+  aspect-ratio: 4 / 3;
   background: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23efa340' d='M13 25Q14 35 22 35Q14 36 13 46Q12 36 4 35Q12 35 13 25M143 59Q144 65 149 66Q144 67 143 74Q142 67 137 66Q142 65 143 59'/%3E%3Cpath fill='%23fff' d='M25 8Q26 13 30 14Q26 15 25 20Q24 15 20 14Q24 13 25 8M145 32Q146 42 154 43Q146 44 145 54Q144 44 136 43Q144 42 145 32'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
@@ -235,10 +235,12 @@
 #tosya::before {
   content: '';
   position: absolute;
-  inset: 84% 15% 2%;
+  inset: 88% 20% 2%;
   background: radial-gradient(ellipse, #3f205c55, transparent 68%);
+  transform: scaleX(calc(1 - var(--float, 0)));
+  opacity: calc(0.8 - var(--float, 0) * 2);
 }
-#tosya img,
+.tosya-fallback,
 #tosya canvas,
 .scene-object svg {
   pointer-events: none;
@@ -248,10 +250,15 @@
   height: 100%;
   user-select: none;
 }
-#tosya img {
+.tosya-fallback {
+  overflow: hidden;
+}
+#tosya img,
+.tosya-thumb img {
+  position: absolute;
   max-width: none;
-  width: 700%;
-  height: 600%;
+  width: 800%;
+  height: 800%;
   top: var(--frame-y, 0);
   left: var(--frame-x, 0);
 }
@@ -322,8 +329,9 @@
   padding-bottom: clamp(16px, 5.6cqw, 28px);
 }
 :is([data-scene='tokyo'], [data-scene='fuji']) #smartBtn {
-  width: 45%;
-  max-width: 180px;
+  width: clamp(146px, 46%, 180px);
+  padding-inline: 8px;
+  font-size: clamp(15px, 4.4cqw, 17px);
   margin-left: clamp(0px, calc(5cqw - 13px), 12px);
   min-height: 46px;
 }
@@ -371,46 +379,50 @@
 [data-theme='dark'] .ink-seal {
   color: #ff8678;
 }
-.home-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.post-shortcut {
+#mistBtn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: var(--surface);
   border: 0;
   border-radius: 16px;
-  min-height: 52px;
-  padding: 8px 12px;
+  min-height: 46px;
+  padding: 8px 18px 8px 12px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 750;
   text-align: left;
 }
-.post-shortcut b {
-  flex: none;
+.mist-stamp {
+  background: var(--bad-bg);
+  color: var(--bad);
   display: grid;
   place-items: center;
-  background: var(--sel-bg);
-  color: var(--accent);
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: 900;
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+  font: 800 16px/1 var(--font-jp);
+  flex: none;
 }
-#postCards b {
-  background: var(--good-bg);
-  color: color-mix(in srgb, var(--good-edge) 78%, var(--ink));
+#mistN {
+  box-sizing: border-box;
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 20px;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: var(--bad-bg);
+  color: color-mix(in srgb, var(--bad) 74%, var(--ink));
 }
-.post-shortcut::after {
+#mistLabel {
+  margin-right: auto;
+}
+#mistBtn::after {
   content: '';
   flex: none;
   width: 6px;
   height: 6px;
-  margin-left: auto;
   border: solid var(--quiet);
   border-width: 1.8px 1.8px 0 0;
   transform: rotate(45deg);
@@ -438,7 +450,13 @@
   aspect-ratio: 1.34;
   border-radius: 14px;
 }
-.style-preview :is(img, .daruma-art, .crane-art) {
+.tosya-thumb {
+  position: absolute;
+  height: 96%;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+.style-preview :is(.daruma-art, .crane-art) {
   height: 90%;
   width: 90%;
   object-fit: contain;
@@ -480,19 +498,6 @@
   .home-text {
     width: 60%;
   }
-  .post-shortcut {
-    padding: 6px 8px;
-    gap: 6px;
-    font-size: 13px;
-  }
-  .post-shortcut b {
-    width: 26px;
-    height: 26px;
-    font-size: 15px;
-  }
-  .post-shortcut::after {
-    display: none;
-  }
 }
 @media (max-height: 650px) {
   #home .h-body {
@@ -504,19 +509,19 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .post-shortcut,
+  #mistBtn,
   .style-option,
   .scene-object {
     transition: transform var(--motion-quick) var(--motion-out);
   }
-  :is(.post-shortcut, .style-option, .scene-object):active {
+  :is(#mistBtn, .style-option, .scene-object):active {
     transform: scale(0.97);
   }
   @media (hover: hover) and (pointer: fine) {
     #homeStyle:hover svg {
       color: var(--accent);
     }
-    :is(.post-shortcut, .style-option, .scene-object):hover:not(:active) {
+    :is(#mistBtn, .style-option, .scene-object):hover:not(:active) {
       transform: translateY(-2px);
     }
   }
@@ -524,7 +529,7 @@
 @media (forced-colors: active) {
   .home-feature,
   .style-option,
-  .post-shortcut {
+  #mistBtn {
     outline: 1px solid ButtonText;
     outline-offset: -1px;
   }

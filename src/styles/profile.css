@@ -273,36 +273,6 @@
   font-weight: 500;
   margin-top: 6px;
 }
-.mist {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-}
-.mist .ico {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--bad-bg);
-  color: var(--bad);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-jp);
-  font-weight: 800;
-  font-size: 20px;
-  flex: none;
-}
-.mist span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.mist small {
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 13px;
-}
 .sec {
   font-size: 13px;
   font-weight: 700;

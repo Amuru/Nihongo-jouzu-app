@@ -14,9 +14,18 @@
     inset 0 0 0 1px color-mix(in srgb, var(--profile-accent) 15%, transparent),
     0 5px 16px -8px color-mix(in srgb, var(--profile-accent) 40%, transparent);
 }
-/* Raise the isolated card as a whole above the weekly chart while picking a color. */
+@media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
+  #profileCard.personal {
+    transition: transform var(--motion-enter) var(--motion-out);
+  }
+  #profileCard.personal:hover {
+    transition-duration: var(--motion-quick);
+  }
+}
+/* Keep the palette still and above the weekly chart while picking a color. */
 #profileCard.personal:has(#avatar[aria-expanded='true']) {
   z-index: 2;
+  transition: none;
 }
 .profile-landscape {
   width: 100%;

@@ -1,56 +1,34 @@
-import { lessonName, t } from '../core/locale.js';
-import { isNew } from '../core/study.js';
-import { startLesson, startSmart } from '../lesson/start.js';
+import { t } from '../core/locale.js';
+import { WORDS } from '../core/course.js';
+import { wordRecord } from '../core/study.js';
+import { storage } from '../core/storage.js';
+import { historyKey } from '../lesson/history.js';
+import { mistakesPanel } from '../lesson/mistakes.js';
+import { startSmart } from '../lesson/start.js';
 import { $ } from '../ui/dom.js';
 import { renderHomeStyle } from './home-style.js';
-import { goUnit, tabButtons } from '../ui/router.js';
 
-function shortcut(id, symbol, label, action, description = label) {
-  const button = $(id);
-  const stamp = button.querySelector('b');
-  stamp.textContent = symbol;
-  stamp.lang = typeof symbol === 'string' ? 'ja' : document.documentElement.lang;
-  button.querySelector('span').textContent = label;
-  button.setAttribute('aria-label', description);
-  button.onclick = action;
-  button.disabled = false;
+function renderMistakes() {
+  const count = WORDS.filter((w) => wordRecord(w)?.m).length;
+  const button = $('mistBtn');
+  const history = !count && storage.get(historyKey());
+  button.hidden = !count && !WORDS.some((w) => history?.[w.id]);
+  if (button.hidden) return;
+  const label = t(count ? 'mistTitle' : 'mistakeHistory');
+  $('mistLabel').textContent = label;
+  $('mistN').hidden = !count;
+  $('mistN').textContent = count || '';
+  button.setAttribute('aria-label', count ? label + ' · ' + t('mistN', count) : label);
 }
 
-function practice(words, title) {
-  startLesson(words, { title, kind: 'custom', pool: words });
-}
-
-function renderPost(plan, lesson) {
+export function renderPost({ words, review, fresh }) {
   renderHomeStyle();
-  if (plan.review) {
-    const review = plan.words.slice(0, plan.review);
-    shortcut(
-      'postSign',
-      review.length,
-      t('homeReview'),
-      () => practice(review, t('tReview')),
-      t('unitReview', review.length)
-    );
-  } else shortcut('postSign', lesson.glyph, lessonName(lesson), () => goUnit(lesson.id));
-
-  if (plan.fresh) {
-    const fresh = plan.words.filter(isNew);
-    shortcut(
-      'postCards',
-      fresh.length,
-      t('homeNewWords', fresh.length),
-      () => practice(fresh, t('wordSource')),
-      t('btnLearn') + ' · ' + t('wordsN', fresh.length)
-    );
-  } else
-    shortcut('postCards', '辞', t('dict'), () =>
-      tabButtons.find((b) => b.dataset.tab === 'dict').click()
-    );
-
-  $('nowSub').textContent = t('wordsN', plan.words.length);
+  $('nowSub').textContent = t('wordsN', words.length);
+  const action = review === words.length ? 'homeReview' : fresh === words.length ? 'homeLearn' : 'start';
+  $('smartBtn').textContent = t(action);
   $('smartBtn').disabled = false;
+  renderMistakes();
 }
 
 $('smartBtn').onclick = () => startSmart();
-
-export { renderPost };
+$('mistBtn').onclick = mistakesPanel;

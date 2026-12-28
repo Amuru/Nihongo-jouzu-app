@@ -1,55 +1,38 @@
+import { bindTosyaMotion } from './tosya-motion.js';
 import { $ } from './dom.js';
-import { calm, bindTurntable } from './motion.js';
-import { expressions, columns, frameIndex } from './tosya-frames.js';
+import { bindTurntable } from './motion.js';
+import { columns, frameIndex } from './tosya-frames.js';
 
 const button = $('tosya');
 const covered = () => button.hidden || $('home').hidden || document.hidden;
+const fallback = button.querySelector('.tosya-fallback');
 let yaw = 0,
   pitch = 0,
-  current = 0,
-  goal = 0,
-  target = 0,
-  mix = 1;
-let render3D,
+  render3D,
   started = false;
-
-function draw() {
-  if (render3D) return render3D(yaw, pitch, current, target, mix);
-  const frame = frameIndex(yaw, current, target, mix);
+function draw(pose) {
+  const { from, to, mix, twist, press, hover, lift, x, y } = pose;
+  button.style.setProperty('--float', 0.05 * hover - 0.1 * press + 0.14 * lift);
+  if (render3D) return render3D(yaw, pitch, from, to, mix, pose);
+  const frame = frameIndex(yaw, pitch, from, to, mix);
   button.style.setProperty('--frame-x', -(frame % columns) * 100 + '%');
   button.style.setProperty('--frame-y', -Math.floor(frame / columns) * 100 + '%');
+  const offset = y - 1.4 * hover + 3 * press - 4 * lift;
+  const scale = 1 - 0.09 * press + 0.04 * hover + 0.04 * lift;
+  fallback.style.transform = `translate(${x * 1.6}%, ${offset}%) rotate(${7 * twist + 3 * x}deg) scale(${scale})`;
 }
-function turn(y, x) {
-  yaw = y;
-  pitch = x;
-  draw();
-}
-function transition() {
-  target = goal;
-  const start = performance.now();
-  function tick(now) {
-    const f = calm() || covered() ? 1 : Math.min(1, (now - start) / 340);
-    mix = f * f * (3 - 2 * f);
-    draw();
-    if (f < 1) requestAnimationFrame(tick);
-    else {
-      current = target;
-      if (current !== goal) transition();
-    }
-  }
-  tick(start);
-}
-function react() {
-  goal = (goal + 1) % expressions.length;
-  button.dataset.expression = expressions[goal];
-  if (mix === 1) transition();
-}
-button.dataset.expression = expressions[0];
+
+const motion = bindTosyaMotion(button, draw, covered);
 bindTurntable(null, button, null, {
-  draw: turn,
-  pitchLimit: 26,
+  draw(y, x) {
+    yaw = y;
+    pitch = x;
+    draw(motion.pose);
+  },
+  orbit: true,
+  onDragStart: motion.startTurn,
   snap: 360,
-  onTap: react,
+  onTap: motion.tap,
   isCovered: covered,
 });
 
@@ -65,13 +48,13 @@ async function mountModel() {
   const { createRenderer } = await import('./tosya-viewer.js');
   const render = createRenderer(canvas, context);
   const activate = () => {
-    render(yaw, pitch, current, target, mix);
     render3D = render;
+    draw(motion.pose);
     button.dataset.model = 'ready';
   };
   canvas.addEventListener('webglcontextlost', () => {
     render3D = undefined;
-    draw();
+    draw(motion.pose);
     delete button.dataset.model;
   });
   canvas.addEventListener('webglcontextrestored', activate);

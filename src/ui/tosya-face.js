@@ -2,13 +2,14 @@ import * as THREE from '../../server/static/vendor/three.module.min.js';
 
 // Poses are relative to the head. The caller owns timing and rendering.
 const poses = {
-  //       left lid, right lid, pupil, smile, jaw, round mouth, blush, hearts
-  curious: [0, 0, 0.71, -1, 0, 0, 0, 0],
-  happy: [1, 1, 0.75, 1, 1, 0, 1, 0],
-  wink: [0, 1, 0.78, 1, 0, 0, 0.86, 0],
-  surprise: [0, 0, 0.47, 0, 0.77, 1, 0.24, 0],
-  sleepy: [-1, -1, 0.74, 0.52, 0, 0, 0.35, 0],
-  love: [0, 0, 0.78, 1, 0.7, 0, 1, 1],
+  //       left lid, right lid, pupil, smile, jaw, round mouth, blush, hearts, dizzy
+  curious: [0, 0, 0.71, -1, 0, 0, 0, 0, 0],
+  happy: [1, 1, 0.75, 1, 1, 0, 1, 0, 0],
+  wink: [0, 1, 0.78, 1, 0, 0, 0.86, 0, 0],
+  surprise: [0, 0, 0.47, 0, 0.77, 1, 0.24, 0, 0],
+  sleepy: [-1, -1, 0.74, 0.52, 0, 0, 0.35, 0, 0],
+  love: [0, 0, 0.78, 1, 0.7, 0, 1, 1, 0],
+  dizzy: [0, 0, 0.71, 0.1, 0.72, 0, 1, 0, 1],
 };
 
 function surface(x, y) {
@@ -18,7 +19,8 @@ function surface(x, y) {
 // A little domed enamel lens. Draw the iris, pupil and reflections in lens
 // coordinates so an eye can close without clipping a separate pupil mesh.
 const lens = `
-  uniform float side, pupil, blink, hearts;
+  uniform float side, pupil, blink, hearts, dizzy;
+  uniform vec2 look;
   varying vec2 p;
   void main() {
     float r = length(p);
@@ -27,19 +29,30 @@ const lens = `
     vec3 lash = vec3(.088, .063, .092);
     vec3 iris = mix(vec3(1., .97, .54), vec3(.58, .52, .16), smoothstep(-.7, .95, eye.y));
     iris += .07 * cos(34. * eye.x + 3. * eye.y) * smoothstep(.75, .9, r);
-    vec2 q = eye - vec2(-.12 * side, .11);
+    vec2 offset = look * vec2(.265, -.215) * (1. - hearts);
+    vec2 q = eye - vec2(-.12 * side, .11) - offset;
     vec3 ink = mix(vec3(.22, .15, .17), lash, smoothstep(-.9, .28, q.y));
     vec3 color = mix(ink, iris, smoothstep(pupil - .025, pupil, length(q)));
     vec2 h = eye * 1.55;
     h.y -= .8 * sqrt(abs(h.x)) - .36;
     vec3 rose = mix(vec3(1., .36, .49), vec3(.84, .07, .25), smoothstep(-.6, .55, p.y));
     color = mix(color, mix(ink, rose, 1. - smoothstep(.8, .86, length(h))), hearts);
-    float gleam = 1. - smoothstep(.18, .22, length(q - vec2(-.17 * side, .29)));
-    gleam += 1. - smoothstep(.064, .099, length(q - vec2(.32 * side, -.28)));
+    // Reflections travel less than the pupil on the curved lens.
+    vec2 glint = q + .4 * offset;
+    float gleam = 1. - smoothstep(.18, .22, length(glint - vec2(-.17 * side, .29)));
+    gleam += 1. - smoothstep(.064, .099, length(glint - vec2(.32 * side, -.28)));
     color = mix(color, vec3(1.), gleam);
     color = mix(color, lash, smoothstep(.86, .94, r + .13 * closed));
     vec3 lid = mix(lash, vec3(1., .96, .78), 1. - smoothstep(.76, 1., length((p - vec2(0., .38)) * vec2(1.42, 3.5))));
     color = mix(color, lid, smoothstep(.48, .88, closed));
+    if (dizzy > 0.) {
+      // Reflect one rounded diagonal into all four arms of the cross.
+      vec2 a = abs(p);
+      float d = length(a - min(.51, .5 * (a.x + a.y)));
+      if (mix(r, d + .735, dizzy) > 1.) discard;
+      vec3 mark = mix(vec3(1., .97, .83), lash, smoothstep(.13, .21, d));
+      color = mix(color, mark, dizzy);
+    }
     gl_FragColor = sRGBTransferEOTF(vec4(color, 1.));
     #include <colorspace_fragment>
   }
@@ -87,12 +100,15 @@ export function createFace(head) {
     };
   }
 
+  const look = new THREE.Vector2();
   function eye(side) {
     const uniforms = {
       side: { value: side },
+      look: { value: look },
       pupil: { value: 0 },
       blink: { value: 0 },
       hearts: { value: 0 },
+      dizzy: { value: 0 },
     };
     const lensShape = patch(
       new THREE.ShaderMaterial({
@@ -104,15 +120,19 @@ export function createFace(head) {
       12,
       48
     );
-    return (lid, pupil, round, hearts) => {
+    return (lid, pupil, round, hearts, dizzy) => {
+      // Blink through the change so an iris never shows behind a cross.
+      lid = THREE.MathUtils.lerp(lid, lid < 0 ? -1 : 1, 4 * dizzy * (1 - dizzy));
       const closed = Math.abs(lid);
+      const dome = 0.083 - 0.063 * Math.max(closed, dizzy);
       uniforms.pupil.value = pupil;
       uniforms.hearts.value = hearts;
+      uniforms.dizzy.value = THREE.MathUtils.smoothstep(dizzy, 0.32, 0.66);
       uniforms.blink.value = lid;
       lensShape((u, v, r) => [
         side * 0.445 + u * (0.243 - 0.029 * closed + 0.023 * round),
         0.025 + v * (0.235 - 0.192 * closed + 0.03 * round) + lid * (0.073 - u * u * 0.119),
-        0.013 + (0.083 - 0.063 * closed) * (1 - r * r),
+        0.013 + dome * (1 - r * r),
       ]);
     };
   }
@@ -168,12 +188,26 @@ export function createFace(head) {
   const lips = [patch(ink, 6), patch(ink, 6)];
   const philtrum = patch(ink, 4, 16);
 
-  function setFace(from, to, mix) {
-    const [l, r, pupil, smile, opening, round, blush, hearts] = poses[from].map(
-      (value, i) => value + mix * (poses[to][i] - value)
-    );
-    left(l, pupil, round, hearts);
-    right(r, pupil, round, hearts);
+  let previous, lastBlink;
+  function setFace(from, to, mix, blink = 0) {
+    // A completed transition and a static pose share the same geometry.
+    if (mix === 1) from = to;
+    if (mix === 0) to = from;
+    if (from === to) mix = 1;
+    const changed = !previous || previous.from !== from || previous.to !== to || previous.mix !== mix;
+    if (changed) {
+      const pose = from === to ? poses[to] : poses[from].map((v, i) => v + mix * (poses[to][i] - v));
+      previous = { from, to, mix, pose };
+    }
+    const [l, r, pupil, smile, opening, round, blush, hearts, dizzy] = previous.pose;
+    blink *= 1 - hearts - dizzy;
+    if (!changed && blink === lastBlink) return;
+    lastBlink = blink;
+    const openLeft = 1 - Math.abs(l);
+    const openRight = 1 - Math.abs(r);
+    if (changed || openLeft) left(l + blink * openLeft, pupil, round, hearts, dizzy);
+    if (changed || openRight) right(r + blink * openRight, pupil, round, hearts, dizzy);
+    if (!changed) return;
     pink.opacity = blush;
     const w = 0.08 + 0.04 * opening - 0.022 * round,
       h = 0.141 * opening;
@@ -188,7 +222,11 @@ export function createFace(head) {
     tongue(
       opening > 0.06 &&
         round < 0.98 &&
-        ((u, v) => [w * 0.68 * u * (1 + 0.19 * v), center + h * (-0.45 + v * 0.42 * (1 - round)), 0.019])
+        ((u, v, r) => [
+          w * 0.68 * u * (1 + 0.19 * v * (1 - dizzy)) + dizzy * (0.068 - 0.036 * v),
+          center + h * (-0.45 + v * 0.42 * (1 - round)) + dizzy * (0.05 * v - 0.035),
+          0.019 + 0.04 * dizzy * (1 - r * r),
+        ])
     );
     philtrum(round < 0.99 && ((u, v) => [0.014 * u * (1 - round), -0.238 + 0.054 * v, 0.022]));
     lips.forEach((lip, i) => {
@@ -206,6 +244,9 @@ export function createFace(head) {
       );
     });
   }
+  setFace.look = (x, y) => {
+    look.set(x, y).clampScalar(-1, 1);
+  };
   setFace('curious', 'curious', 0);
   return setFace;
 }
